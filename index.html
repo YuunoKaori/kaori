@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -6,19 +7,18 @@
 
 <title>Kaori — App de anime online gratis</title>
 
-<meta name="description" content="Kaori es una app de anime online gratis para Android TV, Android y Windows. Regístrate, guarda tus animes en listas y disfruta de Kaori donde quieras.">
+<meta name="description" content="Kaori es una app de anime online gratis para Android TV, Android y Windows. Regístrate, descubre anime y guarda tus series favoritas en tus listas.">
 <meta name="keywords" content="Kaori, anime gratis, anime online, app anime, anime Android, anime Android TV, anime Windows">
 <meta name="author" content="Kaori">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#09090b">
-
+<meta name="theme-color" content="#0b0b0d">
 <link rel="canonical" href="https://YuunoKaori.github.io/aniku/">
 <link rel="icon" type="image/png" href="icon.png">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kaori">
 <meta property="og:title" content="Kaori — App de anime online gratis">
-<meta property="og:description" content="Disfruta de anime online en Android TV, Android y Windows. Regístrate y guarda tus animes en listas.">
+<meta property="og:description" content="Descubre anime, crea tu cuenta y guarda tus series favoritas en tus listas. Disponible para Android TV, Android y Windows.">
 <meta property="og:url" content="https://YuunoKaori.github.io/aniku/">
 <meta property="og:image" content="https://YuunoKaori.github.io/aniku/icon.png">
 <meta property="og:locale" content="es_ES">
@@ -38,14 +38,14 @@
       "alternateName": "Kaori Anime",
       "url": "https://YuunoKaori.github.io/aniku/",
       "inLanguage": "es",
-      "description": "Aplicación de anime online gratis para Android TV, Android y Windows."
+      "description": "App de anime online gratis para Android TV, Android y Windows."
     },
     {
       "@type": "SoftwareApplication",
       "name": "Kaori",
-      "operatingSystem": "Android, Android TV, Windows",
+      "operatingSystem": "Android TV, Android, Windows",
       "applicationCategory": "EntertainmentApplication",
-      "description": "Aplicación de anime online gratis con cuentas y listas para guardar animes.",
+      "description": "App de anime online gratis donde puedes descubrir anime, crear una cuenta y guardar tus series favoritas en listas.",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -58,16 +58,15 @@
 
 <style>
 :root {
-  --bg: #09090b;
+  --background: #09090b;
   --surface: #111114;
-  --surface-soft: #151519;
+  --surface-light: #17171b;
   --border: #242429;
-  --border-hover: #35353c;
   --text: #f4f4f5;
-  --muted: #96969e;
-  --accent: #8174e8;
-  --accent-hover: #9184f0;
-  --glow: rgba(129, 116, 232, .13);
+  --muted: #94949d;
+  --accent: #8b7cf6;
+  --accent-hover: #9b8cff;
+  --white: #ffffff;
 }
 
 * {
@@ -82,54 +81,47 @@ html {
 
 body {
   min-height: 100vh;
-  overflow-x: hidden;
-  background: var(--bg);
+  background: var(--background);
   color: var(--text);
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.6;
+  overflow-x: hidden;
 }
 
 body::before,
 body::after {
   content: "";
   position: fixed;
-  width: 520px;
-  height: 520px;
+  width: 420px;
+  height: 420px;
   border-radius: 50%;
+  filter: blur(110px);
+  opacity: .08;
   pointer-events: none;
   z-index: -2;
-  filter: blur(90px);
 }
 
 body::before {
-  top: -280px;
-  right: -180px;
-  background: var(--glow);
+  background: #8b7cf6;
+  top: -220px;
+  right: -150px;
 }
 
 body::after {
-  bottom: -300px;
-  left: -220px;
-  background: rgba(129, 116, 232, .07);
+  background: #6366f1;
+  bottom: -240px;
+  left: -180px;
 }
 
 .background-shape {
   position: fixed;
-  width: 430px;
-  height: 430px;
-  right: 8%;
-  top: 42%;
-  border: 1px solid rgba(255,255,255,.025);
-  border-radius: 42% 58% 60% 40%;
+  width: 260px;
+  height: 260px;
+  border: 1px solid rgba(255,255,255,.035);
+  border-radius: 42%;
   transform: rotate(25deg);
+  right: 8%;
+  top: 18%;
   pointer-events: none;
   z-index: -1;
 }
@@ -137,161 +129,136 @@ body::after {
 .background-shape::before {
   content: "";
   position: absolute;
-  inset: 55px;
-  border: 1px solid rgba(255,255,255,.018);
-  border-radius: 60% 40% 45% 55%;
+  inset: 35px;
+  border: 1px solid rgba(255,255,255,.025);
+  border-radius: 38%;
 }
 
-.page {
-  width: min(1080px, calc(100% - 40px));
+.container {
+  width: min(100% - 40px, 1000px);
   margin: 0 auto;
 }
 
 header {
-  padding: 28px 0;
-}
-
-.nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-}
-
-.brand img {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-}
-
-.brand-name {
-  font-size: 17px;
-  font-weight: 650;
-  letter-spacing: -.2px;
-}
-
-.nav-version {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.hero {
   text-align: center;
-  padding: 75px 0 65px;
+  padding: 76px 0 54px;
 }
 
-.hero-logo {
-  width: 78px;
-  height: 78px;
-  border-radius: 20px;
-  margin-bottom: 25px;
-  box-shadow: 0 20px 55px rgba(0,0,0,.35);
+.logo {
+  width: 82px;
+  height: 82px;
+  border-radius: 21px;
+  display: block;
+  margin: 0 auto 24px;
+  box-shadow: 0 14px 45px rgba(0,0,0,.35);
 }
 
-.hero h1 {
-  font-size: clamp(44px, 8vw, 68px);
+h1 {
+  font-size: clamp(38px, 7vw, 58px);
   line-height: 1;
-  letter-spacing: -3px;
-  font-weight: 750;
+  letter-spacing: -1.8px;
+  font-weight: 700;
 }
 
-.hero-title {
+.tagline {
   margin-top: 15px;
   color: var(--muted);
-  font-size: clamp(17px, 2.5vw, 20px);
+  font-size: 18px;
 }
 
-.hero-description {
-  max-width: 590px;
-  margin: 14px auto 0;
-  color: #77777f;
-  font-size: 15px;
+.account-text {
+  max-width: 570px;
+  margin: 12px auto 0;
+  color: #777780;
+  font-size: 14px;
 }
 
-.download-section {
-  padding: 0 0 85px;
+.version {
+  display: inline-block;
+  margin-top: 20px;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  background: rgba(255,255,255,.015);
+}
+
+.version b {
+  color: var(--text);
+  font-weight: 500;
 }
 
 .section-title {
-  margin-bottom: 22px;
+  margin-bottom: 16px;
 }
 
 .section-title h2 {
-  font-size: 22px;
-  letter-spacing: -.5px;
-  font-weight: 650;
+  font-size: 21px;
+  letter-spacing: -.3px;
 }
 
 .section-title p {
   color: var(--muted);
   font-size: 14px;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
-.download-grid {
+.downloads {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
 }
 
 .download-card {
   position: relative;
-  min-height: 190px;
-  padding: 23px;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: rgba(17,17,20,.82);
-  transition:
-    border-color .2s ease,
-    background .2s ease,
-    transform .2s ease;
+  padding: 22px;
+  transition: border-color .2s ease, transform .2s ease, background .2s ease;
 }
 
 .download-card:hover {
-  border-color: var(--border-hover);
-  background: var(--surface-soft);
+  border-color: #3a3942;
+  background: var(--surface-light);
   transform: translateY(-2px);
 }
 
-.platform-label {
+.download-card.recommended {
+  border-color: rgba(139,124,246,.5);
+}
+
+.platform-name {
   color: var(--muted);
-  font-size: 12px;
-  margin-bottom: 12px;
+  font-size: 13px;
+  margin-bottom: 7px;
 }
 
 .download-card h3 {
   font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -.3px;
+  font-weight: 600;
+  margin-bottom: 5px;
 }
 
-.download-card p {
-  color: #77777f;
+.download-info {
+  color: var(--muted);
   font-size: 13px;
-  margin-top: 5px;
-  min-height: 41px;
+  min-height: 42px;
 }
 
 .download-button {
-  position: absolute;
-  left: 23px;
-  right: 23px;
-  bottom: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 40px;
-  border-radius: 8px;
+  width: 100%;
+  margin-top: 18px;
+  padding: 11px 16px;
+  border-radius: 9px;
   background: var(--accent);
-  color: white;
+  color: var(--white);
   text-decoration: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   transition: background .2s ease;
 }
@@ -300,538 +267,364 @@ header {
   background: var(--accent-hover);
 }
 
-.download-button.disabled {
-  background: #1c1c20;
-  color: #66666d;
-  pointer-events: none;
+.detected {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  color: var(--accent);
+  font-size: 11px;
 }
 
 .info-section {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding-bottom: 85px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 55px;
 }
 
 .info-card {
-  padding: 28px;
+  padding: 20px;
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  background: rgba(17,17,20,.72);
+  border-radius: 13px;
 }
 
-.info-card h2 {
-  font-size: 20px;
-  font-weight: 650;
-  margin-bottom: 10px;
+.info-card h3 {
+  font-size: 15px;
+  margin-bottom: 6px;
 }
 
 .info-card p {
   color: var(--muted);
-  font-size: 14px;
-}
-
-.info-card p + p {
-  margin-top: 10px;
-}
-
-.info-list {
-  list-style: none;
-  margin-top: 18px;
-}
-
-.info-list li {
-  position: relative;
-  padding: 9px 0 9px 17px;
-  border-bottom: 1px solid var(--border);
-  color: #b2b2b8;
-  font-size: 14px;
-}
-
-.info-list li:last-child {
-  border-bottom: 0;
-}
-
-.info-list li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 17px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--accent);
+  font-size: 13px;
 }
 
 .release-section {
-  padding-bottom: 70px;
+  margin-top: 55px;
 }
 
-.release {
+.release-card {
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: rgba(17,17,20,.72);
-  overflow: hidden;
+  padding: 22px;
 }
 
-.release-top {
+.release-header {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 20px;
-  padding: 22px 24px;
-  border-bottom: 1px solid var(--border);
+  margin-bottom: 18px;
 }
 
-.release-name {
-  font-size: 16px;
-  font-weight: 600;
+.release-header h2 {
+  font-size: 18px;
 }
 
 .release-date {
   color: var(--muted);
-  font-size: 12px;
-  margin-top: 3px;
+  font-size: 13px;
+  margin-top: 2px;
 }
 
-.release-version {
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.release-notes {
-  padding: 20px 24px;
+.notes {
   color: var(--muted);
   font-size: 13px;
-  line-height: 1.7;
   white-space: pre-wrap;
-  max-height: 230px;
+  max-height: 240px;
   overflow-y: auto;
-}
-
-.history-section {
-  padding-bottom: 80px;
+  padding-top: 17px;
+  border-top: 1px solid var(--border);
 }
 
 .history {
-  border-top: 1px solid var(--border);
+  margin-top: 14px;
 }
 
 .history-item {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 15px;
-  padding: 15px 2px;
+  gap: 20px;
+  padding: 13px 0;
   border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.history-item:last-child {
+  border-bottom: none;
 }
 
 .history-item a {
-  color: #d2d2d6;
+  color: var(--text);
   text-decoration: none;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .history-item a:hover {
   color: var(--accent);
 }
 
-.history-name {
-  color: #66666d;
-  font-size: 12px;
-  margin-left: 6px;
-}
-
-.history-date {
-  color: #66666d;
-  font-size: 11px;
+.history-item .date {
+  color: var(--muted);
   white-space: nowrap;
 }
 
-footer {
-  padding: 25px 0 45px;
-  border-top: 1px solid var(--border);
-  text-align: center;
-  color: #55555c;
-  font-size: 11px;
-}
-
-#status {
+.status {
   text-align: center;
   color: var(--muted);
   padding: 35px 0;
-  font-size: 13px;
-}
-
-.spinner {
-  width: 22px;
-  height: 22px;
-  margin: 0 auto 10px;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin .8s linear infinite;
+  font-size: 14px;
 }
 
 .error {
-  color: #d47f7f;
+  color: #d88f8f;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+footer {
+  text-align: center;
+  color: #66666e;
+  font-size: 12px;
+  padding: 60px 0 35px;
 }
 
-@media (max-width: 760px) {
-  .page {
-    width: min(100% - 28px, 1080px);
+footer a {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (max-width: 700px) {
+  .container {
+    width: min(100% - 28px, 1000px);
   }
 
-  .hero {
-    padding: 60px 0 55px;
+  header {
+    padding: 55px 0 42px;
   }
 
-  .download-grid,
+  .downloads,
   .info-section {
     grid-template-columns: 1fr;
   }
 
-  .download-section,
-  .info-section,
-  .release-section {
-    padding-bottom: 60px;
-  }
-
-  .background-shape {
-    right: -220px;
-  }
-}
-
-@media (max-width: 450px) {
-  .nav-version {
-    display: none;
-  }
-
-  .hero h1 {
-    letter-spacing: -2px;
-  }
-
-  .hero-logo {
-    width: 68px;
-    height: 68px;
-    border-radius: 17px;
-  }
-
   .download-card {
-    min-height: 180px;
+    padding: 20px;
   }
 
-  .release-top {
-    align-items: flex-start;
-  }
-
-  .history-item {
-    align-items: flex-start;
+  .release-header {
     flex-direction: column;
     gap: 4px;
   }
 }
 </style>
+
 </head>
 
 <body>
 
 <div class="background-shape"></div>
 
-<div class="page">
+<main class="container">
 
 <header>
-  <nav class="nav">
-    <a class="brand" href="/">
-      <img src="icon.png" alt="Kaori">
-      <span class="brand-name">Kaori</span>
-    </a>
-
-    <span class="nav-version" id="nav-version"></span>
-  </nav>
+  <img class="logo" src="icon.png" alt="Kaori">
+  <h1>Kaori</h1>
+  <p class="tagline">App de anime online gratis</p>
+  <p class="account-text">
+    Mira anime, crea tu cuenta y guarda tus series favoritas en tus listas.
+  </p>
+  <div class="version">
+    Última versión: <b id="latest-version">…</b>
+  </div>
 </header>
 
-<main>
-
-<section class="hero">
-
-  <img class="hero-logo" src="icon.png" alt="Kaori">
-
-  <h1>Kaori</h1>
-
-  <p class="hero-title">
-    App de anime online gratis
-  </p>
-
-  <p class="hero-description">
-    Mira tus animes, guarda los que quieres ver y lleva tus listas contigo
-    en Android TV, Android y Windows.
-  </p>
-
-</section>
-
-<section class="download-section" id="descargas">
-
+<section>
   <div class="section-title">
-    <h2>Descarga Kaori</h2>
-    <p>Elige tu dispositivo para comenzar.</p>
+    <h2>Descargar Kaori</h2>
+    <p>Elige la versión correspondiente a tu dispositivo.</p>
   </div>
 
-  <div class="download-grid" id="download-grid">
-
-    <article class="download-card">
-
-      <div class="platform-label">TELEVISOR</div>
-
-      <h3>Android TV</h3>
-
-      <p>
-        Disfruta de Kaori directamente en tu televisor.
-      </p>
-
-      <a class="download-button disabled">
-        Comprobando...
-      </a>
-
-    </article>
-
-    <article class="download-card">
-
-      <div class="platform-label">MÓVIL Y TABLET</div>
-
-      <h3>Android</h3>
-
-      <p>
-        Instala Kaori en teléfonos y tablets Android.
-      </p>
-
-      <a class="download-button disabled">
-        Comprobando...
-      </a>
-
-    </article>
-
-    <article class="download-card">
-
-      <div class="platform-label">ORDENADOR</div>
-
-      <h3>Windows</h3>
-
-      <p>
-        Usa Kaori desde tu PC con Windows.
-      </p>
-
-      <a class="download-button disabled">
-        Comprobando...
-      </a>
-
-    </article>
-
-  </div>
-
+  <div id="downloads" class="downloads"></div>
 </section>
 
 <section class="info-section">
+  <div class="info-card">
+    <h3>Android TV</h3>
+    <p>Disfruta de Kaori directamente desde tu televisor compatible.</p>
+  </div>
 
-  <article class="info-card">
+  <div class="info-card">
+    <h3>Android</h3>
+    <p>Instala la aplicación en tu teléfono o tablet y lleva tu anime contigo.</p>
+  </div>
 
-    <h2>Tus listas, contigo</h2>
-
-    <p>
-      Puedes registrarte en Kaori para guardar tus animes y organizar
-      lo que quieres ver.
-    </p>
-
-    <ul class="info-list">
-      <li>Crea tu propia cuenta</li>
-      <li>Guarda animes en tus listas</li>
-      <li>Organiza lo que quieres ver</li>
-    </ul>
-
-  </article>
-
-  <article class="info-card">
-
-    <h2>Una sola aplicación</h2>
-
-    <p>
-      Kaori está pensada para que puedas disfrutar de tu contenido
-      desde diferentes dispositivos.
-    </p>
-
-    <ul class="info-list">
-      <li>Android TV</li>
-      <li>Android</li>
-      <li>Windows</li>
-    </ul>
-
-  </article>
-
+  <div class="info-card">
+    <h3>Windows</h3>
+    <p>Utiliza Kaori desde tu computador con una aplicación independiente.</p>
+  </div>
 </section>
 
 <section class="release-section">
-
   <div class="section-title">
-    <h2>Última versión</h2>
+    <h2>Última actualización</h2>
     <p id="release-date"></p>
   </div>
 
-  <div class="release">
-
-    <div class="release-top">
-
-      <div>
-        <div class="release-name" id="release-name">
-          Kaori
-        </div>
-
-        <div class="release-date" id="release-date-inside"></div>
-      </div>
-
-      <div class="release-version" id="release-version">
-        ...
-      </div>
-
+  <div class="release-card">
+    <div class="release-header">
+      <h2 id="release-title">Kaori</h2>
     </div>
 
-    <div class="release-notes" id="release-notes">
-      Cargando información...
-    </div>
+```
+<div id="release-notes" class="notes">
+  Cargando información...
+</div>
+```
 
   </div>
-
 </section>
 
-<section class="history-section">
-
+<section class="release-section">
   <div class="section-title">
     <h2>Versiones anteriores</h2>
-    <p>Versiones publicadas anteriormente.</p>
   </div>
 
-  <div class="history" id="history"></div>
-
+  <div id="history" class="release-card"></div>
 </section>
 
-</main>
-
-<div id="status">
-  <div class="spinner"></div>
-  Comprobando la versión disponible...
+<div id="status" class="status">
+  Cargando las versiones disponibles...
 </div>
 
 <footer>
-  Kaori
+  <p>Kaori</p>
 </footer>
 
-</div>
+</main>
 
 <script>
 const OWNER = "YuunoKaori";
 const REPO = "aniku";
 
 function esc(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#39;"
-  })[char]);
+  })[character]);
 }
 
-function fmtBytes(bytes) {
+function formatBytes(bytes) {
   if (!bytes) return "";
-
   const mb = bytes / 1048576;
-
   return mb >= 1
     ? mb.toFixed(1) + " MB"
     : Math.round(bytes / 1024) + " KB";
 }
 
-function fmtDate(iso) {
+function formatDate(date) {
   try {
-    return new Date(iso).toLocaleDateString("es-ES", {
+    return new Date(date).toLocaleDateString("es-ES", {
       year: "numeric",
       month: "long",
       day: "numeric"
     });
-  } catch (_) {
-    return iso;
+  } catch {
+    return date;
   }
 }
 
-function getAssets(release) {
-  return (release.assets || []).filter(asset =>
-    !asset.name.endsWith(".sha256") &&
-    !asset.name.endsWith(".sig")
-  );
-}
+function getPlatform(name) {
+  const file = name.toLowerCase();
 
-function findAsset(release, extension) {
-  return getAssets(release).find(asset =>
-    asset.name.toLowerCase().endsWith(extension)
-  );
-}
-
-function setDownload(card, asset) {
-  const button = card.querySelector(".download-button");
-
-  if (!asset) {
-    button.textContent = "No disponible";
-    button.classList.add("disabled");
-    return;
+  if (file.endsWith(".apk")) {
+    return {
+      extension: ".apk",
+      label: "Android"
+    };
   }
 
-  button.textContent = "Descargar";
+  if (file.endsWith(".exe")) {
+    return {
+      extension: ".exe",
+      label: "Windows"
+    };
+  }
 
-  button.classList.remove("disabled");
+  return null;
+}
 
-  button.href = asset.browser_download_url;
-  button.download = "";
+function detectPlatform() {
+  const userAgent = navigator.userAgent;
+
+  if (/android/i.test(userAgent)) return ".apk";
+  if (/windows/i.test(userAgent)) return ".exe";
+
+  return null;
 }
 
 function renderDownloads(release) {
-  const apk = findAsset(release, ".apk");
-  const exe = findAsset(release, ".exe");
+  const container = document.getElementById("downloads");
+  const detected = detectPlatform();
 
-  const cards = document.querySelectorAll(".download-card");
+  const assets = (release.assets || [])
+    .filter(asset =>
+      !asset.name.endsWith(".sha256") &&
+      !asset.name.endsWith(".sig")
+    );
 
-  setDownload(cards[0], apk);
-  setDownload(cards[1], apk);
-  setDownload(cards[2], exe);
-}
+  const platforms = {};
 
-function renderRelease(release) {
-  const date = fmtDate(release.published_at);
+  assets.forEach(asset => {
+    const platform = getPlatform(asset.name);
 
-  document.getElementById("nav-version").textContent =
-    release.tag_name;
+    if (platform) {
+      platforms[platform.extension] = {
+        asset,
+        platform
+      };
+    }
+  });
 
-  document.getElementById("release-version").textContent =
-    release.tag_name;
+  const available = [".apk", ".exe"].filter(
+    extension => platforms[extension]
+  );
 
-  document.getElementById("release-name").textContent =
-    release.name || "Kaori";
+  if (!available.length) {
+    container.innerHTML = `
+      <p class="status">
+        No hay instaladores disponibles en esta versión.
+      </p>
+    `;
+    return;
+  }
 
-  document.getElementById("release-date").textContent =
-    "Publicado el " + date;
+  container.innerHTML = available.map(extension => {
+    const { asset, platform } = platforms[extension];
+    const recommended = detected === extension;
 
-  document.getElementById("release-date-inside").textContent =
-    "Publicado el " + date;
-
-  document.getElementById("release-notes").textContent =
-    release.body || "No hay notas disponibles para esta versión.";
-
-  renderDownloads(release);
+    return `
+      <article class="download-card ${recommended ? "recommended" : ""}">
+        ${recommended ? '<span class="detected">Tu dispositivo</span>' : ""}
+        <div class="platform-name">${platform.label}</div>
+        <h3>Descargar para ${platform.label}</h3>
+        <p class="download-info">
+          ${platform.label === "Android"
+            ? "Aplicación para teléfonos, tablets y Android TV."
+            : "Aplicación para equipos con Windows."}
+          ${asset.size ? " " + formatBytes(asset.size) : ""}
+        </p>
+        <a
+          class="download-button"
+          href="${esc(asset.browser_download_url)}"
+          download
+        >
+          Descargar
+        </a>
+      </article>
+    `;
+  }).join("");
 }
 
 function renderHistory(releases) {
@@ -839,34 +632,22 @@ function renderHistory(releases) {
 
   if (releases.length <= 1) {
     history.innerHTML = `
-      <div style="padding:15px 2px;color:var(--muted);font-size:13px;">
+      <p class="status">
         No hay versiones anteriores.
-      </div>
+      </p>
     `;
     return;
   }
 
   history.innerHTML = releases.slice(1).map(release => `
     <div class="history-item">
-
-      <div>
-        <a
-          href="${esc(release.html_url)}"
-          target="_blank"
-          rel="noopener"
-        >
-          ${esc(release.tag_name)}
-        </a>
-
-        <span class="history-name">
-          ${esc(release.name || "")}
-        </span>
-      </div>
-
-      <span class="history-date">
-        ${fmtDate(release.published_at)}
+      <a href="${esc(release.html_url)}">
+        ${esc(release.tag_name)}
+        ${release.name ? " · " + esc(release.name) : ""}
+      </a>
+      <span class="date">
+        ${formatDate(release.published_at)}
       </span>
-
     </div>
   `).join("");
 }
@@ -891,22 +672,34 @@ async function load() {
     const releases = await response.json();
 
     if (!releases.length) {
-      status.innerHTML =
-        "Todavía no hay una versión disponible.";
-
+      status.textContent = "Todavía no hay versiones disponibles.";
       return;
     }
 
-    renderRelease(releases[0]);
+    const latest = releases[0];
+
+    document.getElementById("latest-version").textContent =
+      latest.tag_name;
+
+    document.getElementById("release-title").textContent =
+      latest.name || "Kaori " + latest.tag_name;
+
+    document.getElementById("release-date").textContent =
+      "Publicado el " + formatDate(latest.published_at);
+
+    document.getElementById("release-notes").textContent =
+      latest.body || "Sin notas para esta versión.";
+
+    renderDownloads(latest);
     renderHistory(releases);
 
     status.hidden = true;
 
   } catch (error) {
-    status.className = "error";
-
-    status.innerHTML =
-      "No se pudo comprobar la versión disponible.";
+    status.className = "status error";
+    status.innerHTML = `
+      No se pudo cargar la información de las versiones.
+    `;
   }
 }
 
