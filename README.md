@@ -1,50 +1,26 @@
-# Kaori — página de descargas (GitHub Pages)
+# Kaori
 
-Página oficial de descarga de **Kaori**. Detecta automáticamente las
-versiones publicadas en GitHub Releases (`.apk`, `.exe`, `.dmg`, `.deb`,
-`.AppImage`) y muestra el botón de descarga adecuado para cada plataforma,
-resaltando la recomendada según el dispositivo del visitante.
+Página oficial de **Kaori**, una aplicación de streaming de anime.
 
-## Subir la página
+Kaori reúne tus series y películas de anime favoritas en un solo lugar, con una interfaz sencilla y pensada para disfrutar del contenido de forma cómoda.
 
-1. Sube el contenido de esta carpeta a la rama `main` de tu repositorio:
-   - En la **raíz** del repo (recomendado), o
-   - En la carpeta `docs/` (misma estructura).
-2. Repositorio → **Settings → Pages**:
-   - Source: `Deploy from a branch`
-   - Branch: `main` (o `main /docs`)
-   - Save.
-3. La página quedará en `https://YuunoKaori.github.io/aniku/`.
+Desde esta página puedes descargar la versión de Kaori correspondiente a tu dispositivo.
 
-## Publicar una versión (release)
+## Descargar Kaori
 
-El sitio lee la API pública de GitHub; **no hace falta tocar la web**,
-solo crear el release con los instaladores adjuntos:
+Las versiones disponibles se encuentran en la sección de descargas de esta página.
 
-```powershell
-# Sube el release con los dos instaladores (los nombres se muestran
-# tal cual en la página):
-gh release create v0.2.0 `
-  build\app\outputs\flutter-apk\app-release.apk `
-  build\windows\x64\runner\Release\aniku.exe `
-  --title "Kaori 0.2.0" `
-  --notes "Novedades de esta versión..."
-```
+Actualmente hay versiones para:
 
-Convenciones usadas por la página:
+* Android
+* Windows
+* macOS
+* Linux
 
-| Plataforma | Archivo | Detección |
-|---|---|---|
-| Android | `*.apk` | cualquier dispositivo Android |
-| Windows | `*.exe` | Windows |
-| macOS | `*.dmg` | macOS |
-| Linux | `*.deb` / `*.AppImage` | Linux |
+La página detectará automáticamente la plataforma que estás utilizando y te mostrará la descarga recomendada.
 
-Puedes adjuntar también un `.sha256` del instalador (no se muestra como
-descarga).
+## Sobre Kaori
 
-## La app
+Kaori es un proyecto enfocado en ofrecer una experiencia sencilla para descubrir y disfrutar anime desde diferentes dispositivos.
 
-La propia app tiene **Ajustes → Buscar actualizaciones**, que consulta el
-mismo endpoint (`/releases/latest`) y ofrece el botón de descarga de la
-plataforma correspondiente.
+El proyecto continúa en desarrollo y se irán incorporando nuevas funciones y mejoras con el tiempo.
