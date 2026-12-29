@@ -118,7 +118,8 @@
   }
   .platform:hover { transform: translateY(-3px); border-color: var(--accent); }
   .platform.recommended { border-color: var(--accent-2); box-shadow: 0 0 0 1px var(--accent-2); }
-  .platform .icon { font-size: 40px; }
+  .platform .icon { color: var(--accent); display:flex; justify-content:center; }
+  .platform .icon svg { width: 46px; height: 46px; }
   .platform h3 { margin: 8px 0 4px; font-size: 17px; }
   .platform .info { color: var(--muted); font-size: 13.5px; margin-bottom: 12px; min-height: 38px; }
   .platform .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(236,64,122,.15); color: var(--accent-2); margin-bottom: 8px; letter-spacing: .5px; text-transform: uppercase; }
@@ -168,6 +169,27 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
   .error { color: #ef9a9a; }
+
+  /* Terms bar + Japanese radio (listen.moe) */
+  #terms-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    background: rgba(19,16,24,.92); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    padding: 14px 18px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+  }
+  #terms-bar p { margin: 0; flex: 1 1 300px; font-size: 13.5px; color: var(--muted); }
+  #terms-bar p b { color: var(--text); }
+  #radio-control {
+    position: fixed; right: 18px; bottom: 18px; z-index: 61;
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(28,24,38,.92); border: 1px solid var(--border);
+    color: var(--text); border-radius: 999px; padding: 10px 16px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    backdrop-filter: blur(8px); transition: transform .15s ease, border-color .15s ease;
+  }
+  #radio-control:hover { transform: scale(1.05); border-color: var(--accent); }
+  #radio-control svg { width: 20px; height: 20px; fill: currentColor; }
+  #radio-control .vol { color: var(--accent-2); font-size: 12px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -208,6 +230,20 @@
   </footer>
 </div>
 
+<audio id="kaori-radio" src="https://listen.moe/stream" preload="none"></audio>
+
+<div id="terms-bar" hidden>
+  <p><b>Kaori</b> — Al aceptar los términos de uso y la política de esta web, también aceptas que la <b>radio de música japonesa</b> suene al instante. Podrás mutearla cuando quieras con el botón de la radio.</p>
+  <button class="btn" id="terms-accept" type="button">Aceptar y escuchar</button>
+  <button class="btn secondary" id="terms-later" type="button">Ahora no</button>
+</div>
+
+<button id="radio-control" type="button" aria-label="Radio japonesa: mutear o activar" hidden>
+  <svg id="radio-icon-on" viewBox="0 0 24 24" style="display:none"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.28 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+  <svg id="radio-icon-off" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+  <span>Radio JP</span><span class="vol" id="radio-vol"></span>
+</button>
+
 <script>
 const OWNER = "YuunoKaori";
 const REPO = "kaori";
@@ -236,18 +272,18 @@ function platformInfo(name) {
     if (n.includes("arm64")) label = "Android (ARM64)";
     else if (n.includes("armeabi") || n.includes("armv7")) label = "Android (ARMv7)";
     else if (n.includes("x86_64")) label = "Android (x86_64)";
-    return { icon: "🤖", label, ext: ".apk" };
+    return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg>", label, ext: ".apk" };
   }
   if (n.endsWith(".exe")) {
     if (n.includes("setup") || n.includes("installer")) {
-      return { icon: "🪟", label: "Windows (instalador)", ext: ".exe" };
+      return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>", label: "Windows (instalador)", ext: ".exe" };
     }
-    return { icon: "🪟", label: "Windows", ext: ".exe" };
+    return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>", label: "Windows", ext: ".exe" };
   }
-  if (n.includes("windows") && n.endsWith(".zip")) return { icon: "🪟", label: "Windows (completo)", ext: ".zip" };
-  if (n.endsWith(".dmg")) return { icon: "🍎", label: "macOS", ext: ".dmg" };
-  if (n.endsWith(".deb")) return { icon: "🐧", label: "Linux (.deb)", ext: ".deb" };
-  if (n.endsWith(".AppImage")) return { icon: "🐧", label: "Linux (AppImage)", ext: ".AppImage" };
+  if (n.includes("windows") && n.endsWith(".zip")) return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>", label: "Windows (completo)", ext: ".zip" };
+  if (n.endsWith(".dmg")) return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg>", label: "macOS", ext: ".dmg" };
+  if (n.endsWith(".deb")) return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 9 10.5 12 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>", label: "Linux (.deb)", ext: ".deb" };
+  if (n.endsWith(".AppImage")) return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 9 10.5 12 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>", label: "Linux (AppImage)", ext: ".AppImage" };
   return null;
 }
 
@@ -300,7 +336,7 @@ function renderRelease(release, isLatest) {
   const allAssets = document.getElementById("all-assets");
   allAssets.innerHTML = assets.map(a => `
     <a class="asset" href="${esc(a.browser_download_url)}" download>
-      📦 ${esc(a.name)} <span class="size">${fmtBytes(a.size)}</span>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v12"/><polyline points="6 11 12 17 18 11"/><line x1="4" y1="21" x2="20" y2="21"/></svg> ${esc(a.name)} <span class="size">${fmtBytes(a.size)}</span>
     </a>`).join("");
   document.getElementById("all-assets-card").hidden = !assets.length;
 }
@@ -340,6 +376,76 @@ async function load() {
       <a style="color:var(--accent);" href="https://github.com/${OWNER}/${REPO}/releases">GitHub Releases</a>.</p>`;
   }
 }
+
+// ---- Radio japonesa (listen.moe) + consentimiento de términos ----
+// Al aceptar los términos, la radio se desmutea sola (20% con fade-in,
+// como en Anidroid); el botón la muteara/reactiva cuando quieras.
+(function initRadio() {
+  const radio = document.getElementById("kaori-radio");
+  const bar = document.getElementById("terms-bar");
+  const btn = document.getElementById("radio-control");
+  const iconOn = document.getElementById("radio-icon-on");
+  const iconOff = document.getElementById("radio-icon-off");
+  const vol = document.getElementById("radio-vol");
+  if (!radio || !btn) return;
+  const TARGET = 0.2;
+  let on = false;
+  let fadeTimer = null;
+
+  function paint() {
+    iconOn.style.display = on ? "block" : "none";
+    iconOff.style.display = on ? "none" : "block";
+    vol.textContent = on ? Math.round(TARGET * 100) + "%" : "";
+  }
+  function fadeTo(target) {
+    if (fadeTimer) clearInterval(fadeTimer);
+    const step = target > radio.volume ? 0.02 : -0.05;
+    fadeTimer = setInterval(() => {
+      radio.volume = Math.min(Math.max(radio.volume + step, 0), target);
+      if (Math.abs(radio.volume - target) < 0.021) {
+        radio.volume = target;
+        clearInterval(fadeTimer);
+        fadeTimer = null;
+      }
+    }, 60);
+  }
+  function setOn(next) {
+    on = next;
+    paint();
+    if (on) {
+      radio.muted = false;
+      if (radio.paused) {
+        radio.play().catch(() => { on = false; radio.muted = true; paint(); });
+      }
+      fadeTo(TARGET);
+    } else {
+      if (fadeTimer) clearInterval(fadeTimer);
+      radio.muted = true;
+    }
+  }
+
+  const accepted = localStorage.getItem("kaoriTerms") === "1";
+  if (accepted) {
+    btn.hidden = false;
+    paint();
+  } else if (bar) {
+    bar.hidden = false;
+  }
+
+  const acceptBtn = document.getElementById("terms-accept");
+  if (acceptBtn) acceptBtn.addEventListener("click", () => {
+    localStorage.setItem("kaoriTerms", "1");
+    if (bar) bar.hidden = true;
+    btn.hidden = false;
+    setOn(true);
+  });
+  const laterBtn = document.getElementById("terms-later");
+  if (laterBtn) laterBtn.addEventListener("click", () => {
+    if (bar) bar.hidden = true;
+    btn.hidden = false;
+  });
+  btn.addEventListener("click", () => setOn(!on));
+})();
 load();
 </script>
 </body>
