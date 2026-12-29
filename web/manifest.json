@@ -1,0 +1,35 @@
+{
+    "name": "Kaori — Anime y video",
+    "short_name": "Kaori",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#131018",
+    "theme_color": "#131018",
+    "description": "Kaori: mira anime gratis, con listas en la nube y en tu idioma. Android y Windows.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

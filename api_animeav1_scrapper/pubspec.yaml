@@ -1,0 +1,15 @@
+name: api_animeav1_scrapper
+description: Scrapper API for animeav1.com. Fetches and parses anime data from the website.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  http: ^1.4.0
+  html: ^0.15.5
+  pointycastle: ^3.9.1
+
+dev_dependencies:
+  test: ^1.25.0

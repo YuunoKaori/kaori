@@ -1,0 +1,87 @@
+name: aniku
+description: "Anime streaming app powered by AnimeAV1."
+publish_to: 'none'
+version: 0.3.0+4
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  api_animeav1_scrapper:
+    path: ./api_animeav1_scrapper
+  cached_network_image: ^3.4.1
+  media_kit: ^1.1.11
+  media_kit_video: ^1.0.5
+  media_kit_libs_android_video: ^1.3.6
+  media_kit_libs_video: ^1.0.4
+  webview_flutter: ^4.10.0
+  shared_preferences: ^2.5.3
+  window_manager: ^0.5.2
+  ffi: ^2.1.0
+  url_launcher: ^6.3.2
+  youtube_explode_dart: ^3.1.0
+  google_sign_in: ^7.2.0
+  flutter_inappwebview: ^6.1.5
+  supabase_flutter: ^2.18.5
+  http: ^1.7.0
+  file_selector: ^1.1.0
+  flutter_webrtc: ^1.8.0
+  permission_handler: 11.4.0
+  path_provider: ^2.1.5
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+# Local fork of media_kit: forces mpv's TLS backend to OpenSSL at
+# initialization (see third_party/media_kit/README note in real.dart),
+# because the default mbedtls backend cannot handshake with some
+# mp4upload CDN nodes (a3.mp4upload.com:183 etc.) and mpv hangs forever
+# with playing=true, pos=0, dur=0.
+dependency_overrides:
+  media_kit:
+    path: third_party/media_kit
+  # Local fork of flutter_inappwebview_android: AGP 9 removed
+  # proguard-android.txt, which broke every Android build with
+  # "is no longer supported since it includes -dontoptimize".
+  flutter_inappwebview_android:
+    path: third_party/flutter_inappwebview_android
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/app_icono.png
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: Rajdhani
+      fonts:
+        - asset: assets/fonts/Rajdhani-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Rajdhani-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Rajdhani-Bold.ttf
+          weight: 700
+
+# Launcher icons for Android (adaptive) and Windows, generated from
+# assets/app_icono.png with `dart run flutter_launcher_icons`.
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/app_icono.png
+  adaptive_icon_background: "#15131f"
+  adaptive_icon_foreground: assets/app_icono.png
+  min_sdk_android: 24
+  windows:
+    generate: true
+    image_path: assets/app_icono.png
