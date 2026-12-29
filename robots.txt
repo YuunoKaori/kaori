@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://YuunoKaori.github.io/aniku/sitemap.xml
+Sitemap: https://YuunoKaori.github.io/kaori/sitemap.xml
