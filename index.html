@@ -326,18 +326,18 @@ function platformInfo(name) {
     if (n.includes("arm64")) label = "Android (ARM64)";
     else if (n.includes("armeabi") || n.includes("armv7")) label = "Android (ARMv7)";
     else if (n.includes("x86_64")) label = "Android (x86_64)";
-    return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg>", label, ext: ".apk" };
+    return { icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg>', label, ext: ".apk" };
   }
   if (n.endsWith(".exe")) {
     if (n.includes("setup") || n.includes("installer")) {
-      return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>", label: "Windows (instalador)", ext: ".exe" };
+      return { icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>', label: "Windows (instalador)", ext: ".exe" };
     }
-    return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>", label: "Windows", ext: ".exe" };
+    return { icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>', label: "Windows", ext: ".exe" };
   }
-  if (n.includes("windows") && n.endsWith(".zip")) return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>", label: "Windows (completo)", ext: ".zip" };
-  if (n.endsWith(".dmg")) return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg>", label: "macOS", ext: ".dmg" };
-  if (n.endsWith(".deb")) return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 9 10.5 12 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>", label: "Linux (.deb)", ext: ".deb" };
-  if (n.endsWith(".AppImage")) return { icon: "<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 9 10.5 12 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>", label: "Linux (AppImage)", ext: ".AppImage" };
+  if (n.includes("windows") && n.endsWith(".zip")) return { icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="3" y1="12" x2="21" y2="12"/></svg>', label: "Windows (completo)", ext: ".zip" };
+  if (n.endsWith(".dmg")) return { icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg>', label: "macOS", ext: ".dmg" };
+  if (n.endsWith(".deb")) return { icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 9 10.5 12 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>', label: "Linux (.deb)", ext: ".deb" };
+  if (n.endsWith(".AppImage")) return { icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 9 10.5 12 7 15"/><line x1="12" y1="15" x2="17" y2="15"/></svg>', label: "Linux (AppImage)", ext: ".AppImage" };
   return null;
 }
 
