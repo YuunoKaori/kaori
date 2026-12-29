@@ -401,3 +401,14 @@ Plan cuando se implemente: botón “Ver juntos” en el reproductor → crear/u
 - **CachÃ© offline**: archivo visible `Cuenta(<id>)/offline_animes.json` con logs por slug en completar/backfill (fallos ya no silenciosos); backfill al cargar la cola para descargas previas a la cachÃ©.
 - **InstalaciÃ³n en ambos telÃ©fonos (2110)**. Pendiente del usuario para GitHub: `gh auth login` + confirmar repo `kaori` (renombrar `aniku` o crear nuevo).
 
+## 35. Publicacion 0.3.0 + web con puerta de politica y radio (build 3001, 2026-12-28)
+
+- **Repo renombrado** `YuunoKaori/aniku` -> `YuunoKaori/kaori`; `AppConfig.githubRepo = 'kaori'`, version `0.3.0+4`. Primer commit completo + push `main`; la web vive en la raiz del repo y la copia en `website/` se mantiene sincronizada. Nota: los telefonos tenian instalada una build de prueba con versionCode 3000, por lo que la build de release quedo como **3001** (Android rechaza downgrades).
+- **Doble toque atras para salir** en el shell (`PopScope` + snackbar «Presiona de nuevo para salir», ventana 2 s); no afecta el atras de rutas hijas.
+- **Actualizacion Windows in-app silenciosa**: descarga el setup, lo instala con `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` via PowerShell y relanza la app actualizada.
+- **Instalador Inno renovado**: textos nuevos (perfiles/descargas), carpeta `Kaori\Descargas`, URLs al repo `kaori` y adaptacion al tema del sistema via `AppsUseLightTheme` (Cardinal; fondo navy/texto claro en oscuro, blanco/oscuro en claro). Setup final: 53 MB.
+- **Bienvenida consciente de sesion**: si ya hay sesion (p. ej. el perfil se creo con login), el paso 3 muestra «Ya iniciaste sesion como ...» con Continuar / Usar otra cuenta, no el formulario otra vez.
+- **Invitado -> cuenta con fusion**: al iniciar sesion desde un perfil invitado, `linkGuestProfileToCurrentSession` lo registra: carpeta renombrada a `Cuenta(<uid>)` (`linkedUserId`) y listas locales fusionadas a la nube; si la cuenta ya tenia perfil, se fusionan carpeta (listas/historial/offline), bucket de historial, ajustes e idioma por anime en ese perfil y el invitado desaparece quedando activa la cuenta.
+- **Web**: sin emojis (SVG propios; bug de comillas dobles en los strings SVG que rompia todo el JS — corregido y validado con `node --check`, esa era la causa de que «no cargara bien»); tarjetas de descarga estaticas de respaldo visibles aunque la API de GitHub tarde; sin animacion continua de fondo; **puerta de politica bloqueante** (sin aceptar no se ve la pagina) con modal «Ver politica» y boton «Aceptar la politica» — al aceptar suena la radio japonesa listen.moe desmuteada al 20% con fade-in y queda el boton flotante Radio JP para mutearla. Verificado en vivo en yuunokaori.github.io/kaori.
+- **Release v0.3.0** en GitHub con `Kaori-0.3.0-android.apk` (140,6 MB, build 3001) y `Kaori-0.3.0-windows-setup.exe` (53 MB); APK instalado en ambos telefonos.
+
