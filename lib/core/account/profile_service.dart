@@ -20,6 +20,10 @@ class LocalProfile {
   int faceIndex;
   String? pinHash;
   String? linkedEmail;
+
+  /// Supabase uid once linked: the account folder is then
+  /// `Cuenta(<linkedUserId>)` (permanent, never reused).
+  String? linkedUserId;
   String? googleAvatarUrl;
   bool useGooglePhoto;
   bool isGuest;
@@ -35,6 +39,7 @@ class LocalProfile {
     this.faceIndex = 0,
     this.pinHash,
     this.linkedEmail,
+    this.linkedUserId,
     this.googleAvatarUrl,
     this.useGooglePhoto = false,
     this.isGuest = true,
@@ -56,6 +61,7 @@ class LocalProfile {
     'faceIndex': faceIndex,
     'pinHash': pinHash,
     'linkedEmail': linkedEmail,
+    'linkedUserId': linkedUserId,
     'googleAvatarUrl': googleAvatarUrl,
     'useGooglePhoto': useGooglePhoto,
     'isGuest': isGuest,
@@ -69,6 +75,7 @@ class LocalProfile {
     faceIndex: (j['faceIndex'] as num?)?.toInt() ?? 0,
     pinHash: j['pinHash'] as String?,
     linkedEmail: j['linkedEmail'] as String?,
+    linkedUserId: j['linkedUserId'] as String?,
     googleAvatarUrl: j['googleAvatarUrl'] as String?,
     useGooglePhoto: j['useGooglePhoto'] as bool? ?? false,
     isGuest: j['isGuest'] as bool? ?? true,
@@ -157,6 +164,7 @@ class ProfileService extends ChangeNotifier {
           name: account.sessionUsername ?? 'Invitado',
           faceIndex: 0,
           linkedEmail: user?.email,
+          linkedUserId: user?.id,
           googleAvatarUrl: account.googleAvatarUrl,
           useGooglePhoto: account.googleAvatarUrl != null,
           isGuest: user == null,
@@ -184,7 +192,10 @@ class ProfileService extends ChangeNotifier {
   /// as the archive; ids are never reused).
   static String folderNameForId(String id) => 'Cuenta($id)';
 
-  String folderNameFor(LocalProfile p) => folderNameForId(p.id);
+  /// Folder for a profile: `Cuenta(<account uid>)` once linked to a
+  /// Supabase account, otherwise `Cuenta(<local profile id>)`.
+  String folderNameFor(LocalProfile p) =>
+      folderNameForId(p.linkedUserId ?? p.id);
 
   /// Visible Kaori base folder (Android `/storage/emulated/0/Kaori`,
   /// Windows next to the exe). Null on web.
@@ -214,7 +225,7 @@ class ProfileService extends ChangeNotifier {
       final base = _kaoriBaseDir();
       if (base == null) return;
       final dir = Directory(
-        '${base.path}${Platform.pathSeparator}${folderNameForId(p.id)}',
+        '${base.path}${Platform.pathSeparator}${folderNameFor(p)}',
       );
       await dir.create(recursive: true);
       final file = File('${dir.path}${Platform.pathSeparator}cuenta.txt');
@@ -280,7 +291,7 @@ class ProfileService extends ChangeNotifier {
       final base = _kaoriBaseDir();
       if (base == null) return;
       final dest = Directory(
-        '${base.path}${Platform.pathSeparator}${folderNameForId(p.id)}'
+        '${base.path}${Platform.pathSeparator}${folderNameFor(p)}'
         '${Platform.pathSeparator}listas',
       );
       if (await dest.exists()) return;
@@ -336,6 +347,7 @@ class ProfileService extends ChangeNotifier {
     int faceIndex = 0,
     bool isGuest = true,
     String? linkedEmail,
+    String? linkedUserId,
     String? googleAvatarUrl,
     bool useGooglePhoto = false,
   }) async {
@@ -352,6 +364,7 @@ class ProfileService extends ChangeNotifier {
       faceIndex: faceIndex,
       isGuest: isGuest,
       linkedEmail: linkedEmail,
+      linkedUserId: linkedUserId,
       googleAvatarUrl: googleAvatarUrl,
       useGooglePhoto: useGooglePhoto,
     );
@@ -371,6 +384,104 @@ class ProfileService extends ChangeNotifier {
     await load();
     await _save();
     notifyListeners();
+  }
+
+  /// Merges the JSON files of [fromId]'s folder into [toId]'s
+  /// (same-named list/history files union by entry key, target wins
+  /// ties by newer timestamp), then deletes the source folder.
+  /// Used when a guest links an account that already has a profile,
+  /// and when renaming a folder to its account-id name.
+  Future<void> mergeAccountFolders(String fromId, String toId) async {
+    try {
+      final base = visibleKaoriBaseDir();
+      if (base == null || fromId == toId) return;
+      final srcDir = Directory(
+        '${base.path}${Platform.pathSeparator}${folderNameForId(fromId)}',
+      );
+      final dstDir = Directory(
+        '${base.path}${Platform.pathSeparator}${folderNameForId(toId)}',
+      );
+      if (!await srcDir.exists()) return;
+      if (!await dstDir.exists()) {
+        await srcDir.rename(dstDir.path);
+        return;
+      }
+      const files = [
+        'listas/Favoritos.json',
+        'listas/Vistos.json',
+        'listas/Deseados.json',
+        'listas/historial.json',
+        'offline_animes.json',
+      ];
+      for (final rel in files) {
+        final src = File(
+          '${srcDir.path}${Platform.pathSeparator}${rel.replaceAll('/', Platform.pathSeparator)}',
+        );
+        if (!await src.exists()) continue;
+        final dst = File(
+          '${dstDir.path}${Platform.pathSeparator}${rel.replaceAll('/', Platform.pathSeparator)}',
+        );
+        if (!await dst.exists()) {
+          await dst.parent.create(recursive: true);
+          await src.copy(dst.path);
+          continue;
+        }
+        final merged = _mergeJsonFiles(
+          await dst.readAsString(),
+          await src.readAsString(),
+          rel,
+        );
+        if (merged != null) {
+          await dst.writeAsString(merged, flush: true);
+        }
+      }
+      // cuenta.txt of the source is superseded by the target's.
+      try {
+        await srcDir.delete(recursive: true);
+      } catch (_) {}
+    } catch (_) {}
+  }
+
+  /// Union-merges two JSON payloads of the same kind (target first,
+  /// source fills gaps; newer timestamp wins on duplicate keys).
+  String? _mergeJsonFiles(String targetRaw, String sourceRaw, String rel) {
+    try {
+      final target = jsonDecode(targetRaw);
+      final source = jsonDecode(sourceRaw);
+      if (target is! List || source is! List) return null;
+      String keyOf(Map e) {
+        if (rel.contains('historial')) {
+          return '${e['animeSlug']}:${e['episodeNumber']}';
+        }
+        if (rel.contains('offline_animes')) {
+          return '${e['slug']}';
+        }
+        return '${e['slug']}';
+      }
+
+      String stampOf(Map e) => '${e['addedAt'] ?? e['watchedAt'] ?? ''}';
+      final byKey = <String, Map>{};
+      for (final e in [...source, ...target].whereType<Map>()) {
+        final k = keyOf(e);
+        final cur = byKey[k];
+        if (cur == null || stampOf(e).compareTo(stampOf(cur)) >= 0) {
+          byKey[k] = e;
+        }
+      }
+      return const JsonEncoder.withIndent('  ').convert(byKey.values.toList());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Renames [p]'s visible folder to its linked-account name
+  /// (`Cuenta(<uid>)`), merging into an existing archived folder
+  /// with the same name when there is one.
+  Future<void> renameAccountFolderToLinked(LocalProfile p) async {
+    final uid = p.linkedUserId;
+    if (uid == null || uid == p.id) return;
+    await mergeAccountFolders(p.id, uid);
+    await _writeAccountTxt(p);
   }
 
   /// Removes every profile linked to [email] (used on sign-out: the

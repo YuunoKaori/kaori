@@ -14,6 +14,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/app_config.dart';
 import 'profile_service.dart';
 
+import '../../features/history/data/history_repository.dart';
+import '../../features/player/data/anime_language_store.dart';
+import '../../features/settings/data/settings_repository.dart';
+
 /// The lists a user can keep for an anime.
 enum UserListType { favorite, watchlist, watched }
 
@@ -803,6 +807,95 @@ display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
     }
   }
 
+  /// Links the active GUEST profile to the just-established session:
+  /// - No other profile owns this account: the guest converts in
+  ///   place (folder renamed to `Cuenta(<uid>)`, its local lists
+  ///   merge into the cloud lists).
+  /// - Another profile already owns it: the guest's folder files,
+  ///   history bucket, settings and language presets merge INTO
+  ///   that profile, the guest is removed and becomes active target.
+  /// Returns null on success, or an error to show.
+  Future<String?> linkGuestProfileToCurrentSession(LocalProfile guest) async {
+    final user = _supabaseUser;
+    if (user == null) return 'Inicia sesión primero.';
+    final svc = ProfileService.instance;
+    await svc.load();
+    final email = (user.email ?? '').toLowerCase();
+    if (email.isEmpty) return 'Esta cuenta no tiene correo asociado.';
+    LocalProfile? existing;
+    for (final p in svc.profiles) {
+      if (p.id != guest.id &&
+          p.linkedEmail != null &&
+          p.linkedEmail!.toLowerCase() == email) {
+        existing = p;
+        break;
+      }
+    }
+
+    if (existing == null) {
+      // Capture the guest-scoped lists currently in memory so the
+      // cloud merge below doesn't lose guest-only entries.
+      final guestLists = <UserListType, List<_ListEntry>>{
+        for (final t in UserListType.values) t: List.of(_lists[t]!),
+      };
+      guest.linkedEmail = user.email;
+      guest.linkedUserId = user.id;
+      guest.isGuest = false;
+      guest.googleAvatarUrl ??= googleAvatarUrl;
+      await svc.updateProfile(guest);
+      await svc.renameAccountFolderToLinked(guest);
+      _listsLoaded = false;
+      _listsLoading = false;
+      for (final t in UserListType.values) {
+        _lists[t] = [];
+      }
+      await _loadLists();
+      // Merge guest-only entries over the cloud result, then push.
+      for (final t in UserListType.values) {
+        final have = _lists[t]!.map((e) => e.slug).toSet();
+        for (final e in guestLists[t]!) {
+          if (!have.contains(e.slug)) {
+            _lists[t]!.insert(0, e);
+            await _enqueueOp({
+              'op': 'upsert',
+              'slug': e.slug,
+              'type': t.tableValue,
+              'title': e.title,
+              'image': e.image,
+            });
+          }
+        }
+        _lists[t]!.sort((a, b) => b.addedAtMs.compareTo(a.addedAtMs));
+      }
+      await _persistLocal();
+      await _flushPendingOps();
+      await _syncAfterChange(supabaseOk: _pendingOps.isEmpty);
+      _emitAuth();
+      return null;
+    }
+
+    // Merge guest INTO the existing account profile.
+    await svc.mergeAccountFolders(
+      guest.id,
+      existing.linkedUserId ?? existing.id,
+    );
+    await HistoryRepository.instance.mergeBucketInto(guest.id, existing.id);
+    final guestSettings = await SettingsRepository().exportProfileSettingsFor(
+      guest.id,
+    );
+    final targetSettings = await SettingsRepository().exportProfileSettingsFor(
+      existing.id,
+    );
+    await SettingsRepository().seedProfileSettings(existing.id, {
+      ...guestSettings,
+      ...targetSettings,
+    });
+    await AnimeLanguageStore.instance.mergeFromInto(guest.id, existing.id);
+    await svc.removeProfile(guest.id);
+    await svc.setActive(existing.id);
+    return null;
+  }
+
   Future<void> signOut() async {
     final signedOutEmail = _user?.email;
     _user = null;
@@ -1050,8 +1143,9 @@ display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
   /// (ids are never reused; deleted profiles leave their folder as
   /// the archive).
   static String _accountFolderName() {
-    final id = ProfileService.instance.activeProfile?.id ?? 'cuenta0';
-    return ProfileService.folderNameForId(id);
+    final p = ProfileService.instance.activeProfile;
+    if (p != null) return ProfileService.instance.folderNameFor(p);
+    return ProfileService.folderNameForId('cuenta0');
   }
 
   static String localListsPathLabel() {

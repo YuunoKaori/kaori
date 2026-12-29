@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import 'package:aniku/core/account/account_service.dart';
 
 import 'package:aniku/features/auth/presentation/widgets/sign_in_view.dart';
 import 'package:aniku/features/settings/data/settings_repository.dart';
@@ -739,13 +742,91 @@ class _TipsStep extends StatelessWidget {
 // Step 3: sign in (the same SignInView Settings uses — one login flow).
 // ---------------------------------------------------------------------------
 
-class _SignInStep extends StatelessWidget {
+class _SignInStep extends StatefulWidget {
   final VoidCallback onFinished;
 
   const _SignInStep({required this.onFinished});
 
   @override
+  State<_SignInStep> createState() => _SignInStepState();
+}
+
+class _SignInStepState extends State<_SignInStep> {
+  bool _showForm = false;
+  StreamSubscription<AppUser?>? _authSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSub = AccountService.instance.onAuthStateChanged.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return SignInView(onFinished: onFinished);
+    final user = AccountService.instance.currentUser;
+    // Already signed in (e.g. the profile was just created with a
+    // login, or a session exists): don't show the login form again.
+    if (!_showForm && user != null) {
+      final scheme = Theme.of(context).colorScheme;
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const KaoriIcon(
+                  KaoriIconKind.checkCircle,
+                  size: 56,
+                  color: Color(0xFF69F0AE),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Ya iniciaste sesión',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  user.email,
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Como ${user.displayName ?? user.email.split('@').first}. '
+                  'Puedes continuar o usar otra cuenta.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: widget.onFinished,
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 32,
+                      vertical: 14,
+                    ),
+                  ),
+                  child: const Text('Continuar'),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _showForm = true),
+                  child: const Text('Usar otra cuenta'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return SignInView(onFinished: widget.onFinished);
   }
 }

@@ -326,6 +326,7 @@ class _ProfilePickerPageState extends State<ProfilePickerPage> {
       faceIndex: face,
       isGuest: false,
       linkedEmail: user.email,
+      linkedUserId: user.id,
       googleAvatarUrl: photo,
       useGooglePhoto: usePhoto,
     );

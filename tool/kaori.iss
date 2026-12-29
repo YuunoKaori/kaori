@@ -74,7 +74,7 @@ var
 // en oscuro; fondo blanco + texto oscuro en claro.
 procedure InitializeWizard;
 var
-  LightTheme: Integer;
+  LightTheme: Cardinal;
   Dark: Boolean;
 begin
   Dark := True;

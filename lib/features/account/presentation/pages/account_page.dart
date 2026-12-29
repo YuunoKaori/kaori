@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/account/account_service.dart';
+import '../../../../features/player/data/anime_language_store.dart';
+import '../../../../features/settings/data/settings_repository.dart';
 import '../../../../core/account/profile_service.dart';
 import '../../../../features/auth/presentation/pages/sign_in_page.dart';
 import '../../../../features/history/data/history_repository.dart';
@@ -106,10 +108,22 @@ class _AccountPageState extends State<AccountPage> {
                     final linked = service.currentUser;
                     if (!mounted || linked == null) return;
                     if (persona.isGuest) {
-                      persona.linkedEmail = linked.email;
-                      persona.isGuest = false;
-                      persona.googleAvatarUrl ??= service.googleAvatarUrl;
-                      await profiles.updateProfile(persona);
+                      // Convert/merge this guest into the signed-in
+                      // account (folder renamed to Cuenta(<uid>),
+                      // data merged if the account had a profile).
+                      final err = await service
+                          .linkGuestProfileToCurrentSession(persona);
+                      await service.reloadListsForActiveProfile();
+                      await HistoryRepository.instance.reloadForActiveProfile();
+                      await SettingsRepository().reloadForActiveProfile();
+                      await AnimeLanguageStore.instance
+                          .reloadForActiveProfile();
+                      if (!mounted) return;
+                      if (err != null) {
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(SnackBar(content: Text(err)));
+                      }
                     }
                     if (mounted) setState(() {});
                   },

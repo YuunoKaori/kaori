@@ -73,6 +73,44 @@ class HistoryRepository extends ChangeNotifier {
   String _keyFor(String profileId) =>
       profileId == 'cuenta0' ? _prefsKey : '${_prefsKey}_$profileId';
 
+  /// Merges [fromProfileId]'s bucket into [toProfileId]'s (newest
+  /// watch wins per episode) and removes the source bucket. Used
+  /// when a guest profile links an account that already exists.
+  Future<void> mergeBucketInto(String fromProfileId, String toProfileId) async {
+    if (fromProfileId == toProfileId) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      List<HistoryEntry> read(String pid) {
+        final raw = prefs.getString(_keyFor(pid));
+        if (raw == null || raw.isEmpty) return [];
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        return decoded
+            .map((e) => HistoryEntry.fromJson(e as Map<String, dynamic>))
+            .where((e) => e.episodeNumber > 0 && e.animeSlug.isNotEmpty)
+            .toList();
+      }
+
+      final byKey = <String, HistoryEntry>{};
+      for (final e in [...read(fromProfileId), ...read(toProfileId)]) {
+        final cur = byKey[e.key];
+        if (cur == null || e.watchedAt.isAfter(cur.watchedAt)) {
+          byKey[e.key] = e;
+        }
+      }
+      final merged = byKey.values.toList()
+        ..sort((a, b) => b.watchedAt.compareTo(a.watchedAt));
+      await prefs.setString(
+        _keyFor(toProfileId),
+        jsonEncode(merged.map((e) => e.toJson()).toList()),
+      );
+      await prefs.remove(_keyFor(fromProfileId));
+      if (_loadedProfileId == toProfileId) {
+        _entries = merged;
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
   /// Drops the in-memory history and reloads the ACTIVE profile's
   /// bucket (called after a profile switch at startup).
   Future<void> reloadForActiveProfile() async {

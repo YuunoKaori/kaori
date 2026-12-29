@@ -87,8 +87,9 @@ class SettingsRepository {
     return File('${dir.path}/kaori_settings_$profileId.json');
   }
 
-  Future<Map<String, dynamic>> _profileMap() async {
-    final id = _profileId;
+  Future<Map<String, dynamic>> _profileMap() => _profileMapFor(_profileId);
+
+  Future<Map<String, dynamic>> _profileMapFor(String id) async {
     final cached = _profileCache[id];
     if (cached != null) return cached;
     var map = <String, dynamic>{};
@@ -101,6 +102,39 @@ class SettingsRepository {
     } catch (_) {}
     _profileCache[id] = map;
     return map;
+  }
+
+  /// Settings snapshot for a SPECIFIC profile (merge source/target).
+  Future<Map<String, dynamic>> exportProfileSettingsFor(String id) async {
+    if (id == 'cuenta0') {
+      final prefs = await SharedPreferences.getInstance();
+      return {
+        _keyPreferredServer:
+            prefs.getString(_keyPreferredServer) ?? defaultServer,
+        _keyPreferredLang: prefs.getString(_keyPreferredLang) ?? defaultLang,
+        _keyAspectRatio: prefs.getString(_keyAspectRatio) ?? defaultAspectRatio,
+        _keyAutoPlayNext: prefs.getBool(_keyAutoPlayNext) ?? true,
+        _keyAdBanner: prefs.getBool(_keyAdBanner) ?? true,
+        _keyAdInterstitial: prefs.getBool(_keyAdInterstitial) ?? true,
+        _keyWindowTitle: prefs.getString(_keyWindowTitle) ?? defaultWindowTitle,
+        _keyWaitMarginSecs:
+            prefs.getInt(_keyWaitMarginSecs) ?? defaultWaitMarginSecs,
+        _keyWaitButtonColor:
+            prefs.getInt(_keyWaitButtonColor) ?? defaultWaitButtonColor,
+      };
+    }
+    final map = await _profileMapFor(id);
+    return {
+      _keyPreferredServer: map[_keyPreferredServer] ?? defaultServer,
+      _keyPreferredLang: map[_keyPreferredLang] ?? defaultLang,
+      _keyAspectRatio: map[_keyAspectRatio] ?? defaultAspectRatio,
+      _keyAutoPlayNext: map[_keyAutoPlayNext] ?? true,
+      _keyAdBanner: map[_keyAdBanner] ?? true,
+      _keyAdInterstitial: map[_keyAdInterstitial] ?? true,
+      _keyWindowTitle: map[_keyWindowTitle] ?? defaultWindowTitle,
+      _keyWaitMarginSecs: map[_keyWaitMarginSecs] ?? defaultWaitMarginSecs,
+      _keyWaitButtonColor: map[_keyWaitButtonColor] ?? defaultWaitButtonColor,
+    };
   }
 
   Future<void> _writeProfileMap(String id, Map<String, dynamic> map) async {

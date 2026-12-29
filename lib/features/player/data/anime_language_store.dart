@@ -106,13 +106,44 @@ class AnimeLanguageStore {
     return svc.activeProfile?.id ?? 'cuenta0';
   }
 
-  Future<File> _file() async {
+  static Future<File> fileForId(String id) async {
     final dir = await getApplicationSupportDirectory();
-    final id = _activeProfileId;
     final name = id == 'cuenta0'
         ? 'kaori_anime_languages.json'
         : 'kaori_anime_languages_$id.json';
     return File('${dir.path}/$name');
+  }
+
+  Future<File> _file() => fileForId(_activeProfileId);
+
+  /// Merges [fromId]'s language presets into [toId]'s file (target
+  /// wins per anime; global falls back to the source's when unset).
+  Future<void> mergeFromInto(String fromId, String toId) async {
+    if (fromId == toId) return;
+    try {
+      Future<Map<String, dynamic>> readFile(File f) async {
+        if (!await f.exists()) return {};
+        final decoded = jsonDecode(await f.readAsString());
+        return decoded is Map ? decoded.cast<String, dynamic>() : {};
+      }
+
+      final src = await readFile(await fileForId(fromId));
+      final dst = await readFile(await fileForId(toId));
+      final srcAnimes = (src['animes'] as Map?)?.cast<String, dynamic>() ?? {};
+      final dstAnimes = (dst['animes'] as Map?)?.cast<String, dynamic>() ?? {};
+      final merged = {
+        'version': 1,
+        'animes': {...srcAnimes, ...dstAnimes},
+        'globalLang': dst['globalLang'] ?? src['globalLang'],
+        'dialogDismissed':
+            dst['dialogDismissed'] as bool? ??
+            src['dialogDismissed'] as bool? ??
+            false,
+      };
+      final out = await fileForId(toId);
+      await out.parent.create(recursive: true);
+      await out.writeAsString(jsonEncode(merged), flush: true);
+    } catch (_) {}
   }
 
   /// Drops in-memory state and re-reads the ACTIVE profile's file
