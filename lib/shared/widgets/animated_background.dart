@@ -92,10 +92,22 @@ class _SamaBackgroundPainter extends CustomPainter {
       isLight ? 0.08 : 0.16,
     );
 
-    if (pattern == BgPattern.rain) {
-      _paintGrid(canvas, size);
-    } else {
-      _paintDiagonals(canvas, size);
+    switch (pattern) {
+      case BgPattern.rain:
+        _paintGrid(canvas, size);
+        break;
+      case BgPattern.sakura:
+        _paintSakura(canvas, size);
+        break;
+      case BgPattern.stars:
+        _paintStars(canvas, size);
+        break;
+      case BgPattern.bubbles:
+        _paintBubbles(canvas, size);
+        break;
+      case BgPattern.waves:
+        _paintDiagonals(canvas, size);
+        break;
     }
     _paintSparkles(canvas, size);
   }
@@ -150,6 +162,68 @@ class _SamaBackgroundPainter extends CustomPainter {
         Offset(x + len * 0.55, y + len * 0.3),
         paint,
       );
+    }
+  }
+
+  /// Soft drifting sakura petals (static layout, painted once).
+  void _paintSakura(Canvas canvas, Size size) {
+    final rng = math.Random(777);
+    final petal = Paint()..style = PaintingStyle.fill;
+    for (var i = 0; i < 46; i++) {
+      final x = rng.nextDouble() * size.width;
+      final y = rng.nextDouble() * size.height;
+      final r = 3.0 + rng.nextDouble() * 5.0;
+      final c = (i % 3 == 0 ? colorB : colorA).withValues(
+        alpha: isLight ? 0.22 : 0.30,
+      );
+      petal.color = c;
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(rng.nextDouble() * 3.14);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: r * 1.7, height: r),
+        petal,
+      );
+      canvas.restore();
+    }
+  }
+
+  /// Dense starfield with a few brighter stars.
+  void _paintStars(Canvas canvas, Size size) {
+    final rng = math.Random(2024);
+    final paint = Paint()..style = PaintingStyle.fill;
+    for (var i = 0; i < 150; i++) {
+      final x = rng.nextDouble() * size.width;
+      final y = rng.nextDouble() * size.height;
+      final r = 0.7 + rng.nextDouble() * 1.9;
+      final bright = rng.nextDouble() < 0.12;
+      paint.color = (bright ? colorA : Colors.white).withValues(
+        alpha: bright ? (isLight ? 0.5 : 0.85) : (isLight ? 0.22 : 0.45),
+      );
+      canvas.drawCircle(Offset(x, y), bright ? r * 1.5 : r, paint);
+    }
+  }
+
+  /// Hollow floating bubbles with a soft highlight.
+  void _paintBubbles(Canvas canvas, Size size) {
+    final rng = math.Random(99);
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..color = colorB.withValues(alpha: isLight ? 0.18 : 0.28);
+    final fill = Paint()
+      ..style = PaintingStyle.fill
+      ..color = colorA.withValues(alpha: isLight ? 0.05 : 0.09);
+    final hi = Paint()
+      ..style = PaintingStyle.fill
+      ..color = Colors.white.withValues(alpha: isLight ? 0.35 : 0.5);
+    for (var i = 0; i < 26; i++) {
+      final x = rng.nextDouble() * size.width;
+      final y = rng.nextDouble() * size.height;
+      final r = 8.0 + rng.nextDouble() * 26.0;
+      canvas.drawCircle(Offset(x, y), r, fill);
+      canvas.drawCircle(Offset(x, y), r, stroke);
+      canvas.drawCircle(Offset(x - r * 0.35, y - r * 0.35), r * 0.16, hi);
     }
   }
 

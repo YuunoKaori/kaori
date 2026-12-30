@@ -419,3 +419,14 @@ Plan cuando se implemente: botón “Ver juntos” en el reproductor → crear/u
 - `tool/build_release.ps1` actualizado al nuevo pipeline (APK + Windows + payload.zip + csc ×2); eliminados `kaori.iss`, `kaori.nsi` y sus assets.
 - **Release v0.3.0 actualizada**: APK build 3002 y setup con el bootstrapper propio (75 MB).
 
+## 37. Pulido de instalador + Windows: WebView, ficha ancha, Ajustes 2 paneles, fondos nuevos y anuncios solo-Windows (2026-12-30)
+
+- **Instalador (bootstrapper)**: esquinas chaflanadas solo sup-der + inf-izq en ventana, botones y progreso (estilo consistente, sin triangulos negros en los recortes: botones con fondo transparente); arreglo de los botones de la pagina final que quedaban deshabilitados (`Enabled` nunca se restauraba tras instalar); texto de bienvenida honesto y corto (sin prometer descargas sin conexion); progreso chaflanado con brillo movil y porcentaje en el estado; animaciones de fade-in, slide-in de controles por pagina, hover/press en botones con borde luminoso y check animado en las paginas finales. Verificado con captura y ciclo silencioso.
+- **Anuncios solo Windows**: `AdsterraBannerTile` y `AdsterraSocialSlide` colapsan en Android (`_adsAllowedHere`); en Windows usan UA Chrome para que los creativos carguen.
+- **Trailers WebView Windows**: UA Chrome en el embed, y si la carga del embed falla (error de red o HTTP 4xx) cae solo a la extraccion nativa (mpv) en vez de quedarse en un error eterno. Android intacto.
+- **Ficha ancha (>=900px) en 3 columnas**: portada | titulo + pildoras + sinopsis (columna ancha) | datos (tipo/estado/anio/temporada/episodios/puntuacion) + generos, en la misma fila. Movil sin cambios.
+- **Filtro de episodios vistos**: boton ojo junto al buscador de numero de episodio que oculta los vistos (historial por cuenta), persistente entre visitas.
+- **Ajustes en pantallas anchas**: dos paneles (>=900px): indice fijo a la izquierda (340px) y contenido de la seccion a la derecha sin empujar rutas; en movil el comportamiento es el mismo de siempre.
+- **Fondos nuevos** (todas las plataformas): patrones Sakura (petalos), Estrellas y Burbujas ademas de Neon suave y Cuadricula SAO, combinables con los colores A/B existentes.
+- Setup de la release v0.3.0 reemplazado por el bootstrapper pulido (75 MB); solo se compilo Windows en esta ronda.
+

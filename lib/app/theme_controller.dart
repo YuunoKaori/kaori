@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum AppThemeMode { system, light, dark }
 
 /// Background animation pattern behind the UI.
-enum BgPattern { waves, rain }
+enum BgPattern { waves, rain, sakura, stars, bubbles }
 
 /// Live app personalization: accent color, light/dark mode, and the animated
 /// background (on/off, pattern and colors).
@@ -91,7 +91,7 @@ class ThemeController extends ChangeNotifier {
         AppThemeMode.system;
     _bgAnimations = prefs.getBool(_kBgAnimations) ?? false;
     final pattern = prefs.getString(_kBgPattern);
-    _bgPattern = pattern == 'rain' ? BgPattern.rain : BgPattern.waves;
+    _bgPattern = BgPattern.values.asNameMap()[pattern] ?? BgPattern.waves;
     _bgColorA = _readColor(prefs.getString(_kBgColorA), _bgColorA);
     _bgColorB = _readColor(prefs.getString(_kBgColorB), _bgColorB);
     notifyListeners();

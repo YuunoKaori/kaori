@@ -22,6 +22,7 @@ import 'package:aniku/shared/widgets/kaori_image.dart';
 import 'package:aniku/shared/widgets/sao_labels.dart';
 import 'package:aniku/shared/widgets/sao_panel.dart';
 import 'package:api_animeav1_scrapper/api_animeav1_scrapper.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum _EpisodeView { grid, compact, list }
 
@@ -64,6 +65,7 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
   // Desktop screens have room for the full synopsis; phones collapse it.
   bool _synopsisExpanded = (kIsWeb || !Platform.isAndroid);
   bool _sortDesc = true;
+  bool _hideWatched = false;
   // Desktop (Windows etc.) starts in list mode; Android keeps the grid.
   _EpisodeView _view = (kIsWeb || !Platform.isAndroid)
       ? _EpisodeView.list
@@ -77,6 +79,7 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
   void initState() {
     super.initState();
     _history.ensureLoaded();
+    unawaited(_loadHideWatched());
     // Refresh the list icons when the user logs in / out.
     _authSub = AccountService.instance.onAuthStateChanged.listen((_) {
       if (mounted) {
@@ -315,9 +318,28 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
     }
   }
 
+  Future<void> _loadHideWatched() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final v = prefs.getBool('kaori_hide_watched') ?? false;
+      if (mounted && v != _hideWatched) setState(() => _hideWatched = v);
+    } catch (_) {}
+  }
+
+  Future<void> _setHideWatched(bool v) async {
+    setState(() => _hideWatched = v);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('kaori_hide_watched', v);
+    } catch (_) {}
+  }
+
   List<Episode> get _visibleEpisodes {
     final query = _episodeSearchController.text.trim().toLowerCase();
     final filtered = _episodes.where((e) {
+      if (_hideWatched && _history.isWatched(widget.slug, e.number)) {
+        return false;
+      }
       if (query.isEmpty) return true;
       return '${e.number}'.contains(query);
     }).toList();
@@ -523,8 +545,17 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= 700;
-          final coverW = wide ? 140.0 : 112.0;
-          final coverH = wide ? 198.0 : 158.0;
+          final wide900 = constraints.maxWidth >= 900;
+          final coverW = wide900
+              ? 168.0
+              : wide
+              ? 140.0
+              : 112.0;
+          final coverH = wide900
+              ? 238.0
+              : wide
+              ? 198.0
+              : 158.0;
           final cover = ClipPath(
             clipper: const ChamferClipper(tr: 10, bl: 8),
             child: SizedBox(
@@ -632,64 +663,73 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
                 ],
               ),
               const SizedBox(height: 10),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  cover,
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          anime.title,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: wide ? 26 : 20,
-                            height: 1.15,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 8),
-                        _buildMetaPills(anime),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              _buildSynopsis(anime),
-              if (anime.genres.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 5,
-                  runSpacing: 5,
+              if (wide900)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final genre in anime.genres)
-                      ClipPath(
-                        clipper: const ChamferClipper(tr: 6, bl: 5),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
-                          ),
-                          // Genres: cyan background, dark text.
-                          color: SaoColors.cyan,
-                          child: Text(
-                            genre.name,
-                            style: const TextStyle(
-                              fontFamily: 'Rajdhani',
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF00222B),
+                    cover,
+                    const SizedBox(width: 18),
+                    Expanded(
+                      flex: 3,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            anime.title,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 28,
+                              height: 1.15,
                             ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
+                          const SizedBox(height: 8),
+                          _buildMetaPills(anime),
+                          const SizedBox(height: 10),
+                          _buildSynopsis(anime),
+                        ],
                       ),
+                    ),
+                    const SizedBox(width: 18),
+                    Expanded(flex: 2, child: _buildDataColumn(anime)),
+                  ],
+                )
+              else ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    cover,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            anime.title,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: wide ? 26 : 20,
+                              height: 1.15,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 8),
+                          _buildMetaPills(anime),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                _buildSynopsis(anime),
+                if (anime.genres.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  _buildGenresWrap(anime),
+                ],
               ],
             ],
           );
@@ -735,6 +775,88 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
               ),
             ),
           ),
+      ],
+    );
+  }
+
+  Widget _buildGenresWrap(Anime anime) {
+    return Wrap(
+      spacing: 5,
+      runSpacing: 5,
+      children: [
+        for (final genre in anime.genres)
+          ClipPath(
+            clipper: const ChamferClipper(tr: 6, bl: 5),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              // Genres: cyan background, dark text.
+              color: SaoColors.cyan,
+              child: Text(
+                genre.name,
+                style: const TextStyle(
+                  fontFamily: 'Rajdhani',
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF00222B),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Wide-screen right column: anime data + genres, sharing the header
+  /// row height with the cover + synopsis columns.
+  Widget _buildDataColumn(Anime anime) {
+    Widget row(String label, String? value) {
+      if (value == null || value.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 7),
+        child: RichText(
+          text: TextSpan(
+            children: [
+              TextSpan(
+                text: '$label:  ',
+                style: TextStyle(
+                  color: SaoColors.cyan,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+              TextSpan(
+                text: value,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SaoSectionHeader('Datos'),
+        row('Tipo', anime.category?.name),
+        row('Estado', anime.status.displayName),
+        row('Año', anime.year),
+        row('Temporada', anime.season),
+        row(
+          'Episodios',
+          anime.episodesCount > 0 ? '${anime.episodesCount}' : null,
+        ),
+        row(
+          'Puntuación',
+          anime.score != null
+              ? '${anime.score!.toStringAsFixed(2)}${anime.votes != null ? " (${anime.votes})" : ""}'
+              : null,
+        ),
+        if (anime.genres.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          const _SaoSectionHeader('Géneros'),
+          _buildGenresWrap(anime),
+        ],
       ],
     );
   }
@@ -850,6 +972,13 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
                     },
                   ),
           ),
+        ),
+        const SizedBox(width: 6),
+        _SquareIconButton(
+          tooltip: _hideWatched ? 'Mostrar vistos' : 'Ocultar vistos',
+          kind: KaoriIconKind.eye,
+          active: _hideWatched,
+          onPressed: () => unawaited(_setHideWatched(!_hideWatched)),
         ),
         const SizedBox(width: 6),
         _SquareIconButton(
@@ -1094,11 +1223,13 @@ class _SquareIconButton extends StatelessWidget {
   final KaoriIconKind kind;
   final String tooltip;
   final VoidCallback onPressed;
+  final bool active;
 
   const _SquareIconButton({
     required this.kind,
     required this.tooltip,
     required this.onPressed,
+    this.active = false,
   });
 
   @override
@@ -1113,7 +1244,11 @@ class _SquareIconButton extends StatelessWidget {
           height: 34,
           color: Colors.black.withValues(alpha: 0.45),
           alignment: Alignment.center,
-          child: KaoriIcon(kind, size: 19, color: Colors.white),
+          child: KaoriIcon(
+            kind,
+            size: 19,
+            color: active ? SaoColors.cyan : Colors.white,
+          ),
         ),
       ),
     );

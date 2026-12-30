@@ -414,106 +414,159 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
-            children: [
-              const _PageTitle('AJUSTES'),
-              const SizedBox(height: 14),
-              _buildAccountHeader(),
-              const SizedBox(height: 22),
-              _SettingsRow(
-                icon: KaoriIconKind.user,
-                title: 'Cuenta y datos',
-                subtitle: _accountIndexSubtitle(),
-                onTap: () => _openSection('Cuenta y datos', _sectionCuenta),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= 900) return _buildWideLayout();
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+                children: _indexChildren(),
               ),
-              _SettingsRow(
-                icon: KaoriIconKind.download,
-                title: 'Datos',
-                subtitle: 'Exportar e importar tus datos',
-                onTap: () => _openSection('Datos', _sectionDatos),
-              ),
-              ListenableBuilder(
-                listenable: DownloadService.instance,
-                builder: (context, _) => _SettingsRow(
-                  icon: KaoriIconKind.download,
-                  title: 'Descargas',
-                  subtitle:
-                      '${DownloadService.instance.activeCount} en curso · '
-                      '${DownloadService.instance.completedCount} completadas',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => const DownloadsPage(),
-                    ),
-                  ),
-                ),
-              ),
-              _SettingsRow(
-                icon: KaoriIconKind.screenPlay,
-                title: 'Reproductor',
-                subtitle:
-                    '$_server · ${_lang == 'SUB' ? 'Subtitulado' : 'Doblado'}',
-                onTap: () => _openSection('Reproductor', _sectionReproductor),
-              ),
-              _SettingsRow(
-                icon: KaoriIconKind.palette,
-                title: 'Personalización',
-                subtitle: switch (ThemeController.instance.themeMode) {
-                  AppThemeMode.system => 'Tema del sistema',
-                  AppThemeMode.light => 'Tema claro',
-                  AppThemeMode.dark => 'Tema oscuro',
-                },
-                onTap: () =>
-                    _openSection('Personalización', _sectionPersonalizacion),
-              ),
-              if (!kIsWeb && Platform.isWindows)
-                _SettingsRow(
-                  icon: KaoriIconKind.info,
-                  title: 'Ventana',
-                  subtitle: 'Título de la ventana y comportamiento',
-                  onTap: () => _openSection('Ventana', _sectionVentana),
-                ),
-              _SettingsRow(
-                icon: KaoriIconKind.bell,
-                title: 'Anuncios',
-                subtitle: 'Banner e intersticiales',
-                onTap: () => _openSection('Anuncios', _sectionAnuncios),
-              ),
-              _SettingsRow(
-                icon: KaoriIconKind.download,
-                title: 'Actualizaciones',
-                subtitle:
-                    'Versión ${AppConfig.appVersion} — buscar nuevas versiones',
-                onTap: () =>
-                    _openSection('Actualizaciones', _sectionActualizaciones),
-              ),
-              _SettingsRow(
-                icon: KaoriIconKind.historyClock,
-                title: 'Versiones anteriores',
-                subtitle: 'Descargar una versión anterior',
-                onTap: () =>
-                    _openSection('Versiones anteriores', _sectionVersiones),
-              ),
-              _SettingsRow(
-                icon: KaoriIconKind.sparkle,
-                title: 'Ayuda y sugerencias',
-                subtitle: 'Consejos, guía del reproductor y bienvenida',
-                onTap: () => _openSection('Ayuda y sugerencias', _sectionAyuda),
-              ),
-              _SettingsRow(
-                icon: KaoriIconKind.info,
-                title: 'Acerca de',
-                subtitle: 'Kaori v${AppConfig.appVersion}',
-                onTap: () => _openSection('Acerca de', _sectionAcerca),
-              ),
-            ],
-          ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget Function()? _wideBuilder;
+
+  List<Widget> _indexChildren() {
+    return [
+      const _PageTitle('AJUSTES'),
+      const SizedBox(height: 14),
+      _buildAccountHeader(),
+      const SizedBox(height: 22),
+      _SettingsRow(
+        icon: KaoriIconKind.user,
+        title: 'Cuenta y datos',
+        subtitle: _accountIndexSubtitle(),
+        onTap: () => _openSection('Cuenta y datos', _sectionCuenta),
+      ),
+      _SettingsRow(
+        icon: KaoriIconKind.download,
+        title: 'Datos',
+        subtitle: 'Exportar e importar tus datos',
+        onTap: () => _openSection('Datos', _sectionDatos),
+      ),
+      ListenableBuilder(
+        listenable: DownloadService.instance,
+        builder: (context, _) => _SettingsRow(
+          icon: KaoriIconKind.download,
+          title: 'Descargas',
+          subtitle:
+              '${DownloadService.instance.activeCount} en curso · '
+              '${DownloadService.instance.completedCount} completadas',
+          onTap: () {
+            if (MediaQuery.sizeOf(context).width >= 900) {
+              setState(() => _wideBuilder = () => const DownloadsPage());
+            } else {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const DownloadsPage()),
+              );
+            }
+          },
         ),
       ),
+      _SettingsRow(
+        icon: KaoriIconKind.screenPlay,
+        title: 'Reproductor',
+        subtitle: '$_server · ${_lang == 'SUB' ? 'Subtitulado' : 'Doblado'}',
+        onTap: () => _openSection('Reproductor', _sectionReproductor),
+      ),
+      _SettingsRow(
+        icon: KaoriIconKind.palette,
+        title: 'Personalización',
+        subtitle: switch (ThemeController.instance.themeMode) {
+          AppThemeMode.system => 'Tema del sistema',
+          AppThemeMode.light => 'Tema claro',
+          AppThemeMode.dark => 'Tema oscuro',
+        },
+        onTap: () => _openSection('Personalización', _sectionPersonalizacion),
+      ),
+      if (!kIsWeb && Platform.isWindows)
+        _SettingsRow(
+          icon: KaoriIconKind.info,
+          title: 'Ventana',
+          subtitle: 'Título de la ventana y comportamiento',
+          onTap: () => _openSection('Ventana', _sectionVentana),
+        ),
+      _SettingsRow(
+        icon: KaoriIconKind.bell,
+        title: 'Anuncios',
+        subtitle: 'Banner e intersticiales',
+        onTap: () => _openSection('Anuncios', _sectionAnuncios),
+      ),
+      _SettingsRow(
+        icon: KaoriIconKind.download,
+        title: 'Actualizaciones',
+        subtitle: 'Versión ${AppConfig.appVersion} — buscar nuevas versiones',
+        onTap: () => _openSection('Actualizaciones', _sectionActualizaciones),
+      ),
+      _SettingsRow(
+        icon: KaoriIconKind.historyClock,
+        title: 'Versiones anteriores',
+        subtitle: 'Descargar una versión anterior',
+        onTap: () => _openSection('Versiones anteriores', _sectionVersiones),
+      ),
+      _SettingsRow(
+        icon: KaoriIconKind.sparkle,
+        title: 'Ayuda y sugerencias',
+        subtitle: 'Consejos, guía del reproductor y bienvenida',
+        onTap: () => _openSection('Ayuda y sugerencias', _sectionAyuda),
+      ),
+      _SettingsRow(
+        icon: KaoriIconKind.info,
+        title: 'Acerca de',
+        subtitle: 'Kaori v${AppConfig.appVersion}',
+        onTap: () => _openSection('Acerca de', _sectionAcerca),
+      ),
+    ];
+  }
+
+  Widget _buildWideLayout() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: 340,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 20, 8, 32),
+            children: _indexChildren(),
+          ),
+        ),
+        const VerticalDivider(width: 1),
+        Expanded(
+          child: _wideBuilder == null
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      KaoriIcon(
+                        KaoriIconKind.sparkle,
+                        size: 44,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Selecciona una sección',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : AnimatedBuilder(
+                  animation: _settingsVersion,
+                  builder: (context, _) => _wideBuilder!(),
+                ),
+        ),
+      ],
     );
   }
 
@@ -526,6 +579,19 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _openSection(String title, List<Widget> Function() buildChildren) {
+    if (MediaQuery.sizeOf(context).width >= 900) {
+      setState(() {
+        _wideBuilder = () => ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+          children: [
+            _PageTitle(title.toUpperCase()),
+            const SizedBox(height: 14),
+            ...buildChildren(),
+          ],
+        );
+      });
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -1338,9 +1404,13 @@ class _SettingsPageState extends State<SettingsPage> {
         _SettingsRow(
           icon: KaoriIconKind.sparkle,
           title: 'Fondo decorativo',
-          subtitle: c.bgPattern == BgPattern.waves
-              ? 'Neón suave (estático, sin gasto de batería)'
-              : 'Cuadrícula SAO (estático, sin gasto de batería)',
+          subtitle: switch (c.bgPattern) {
+            BgPattern.waves => 'Neón suave (estático, sin gasto de batería)',
+            BgPattern.rain => 'Cuadrícula SAO (estático, sin gasto de batería)',
+            BgPattern.sakura => 'Pétalos de sakura (estático)',
+            BgPattern.stars => 'Campo de estrellas (estático)',
+            BgPattern.bubbles => 'Burbujas (estático)',
+          },
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
@@ -1349,6 +1419,9 @@ class _SettingsPageState extends State<SettingsPage> {
             options: const [
               (BgPattern.waves, 'Neón suave'),
               (BgPattern.rain, 'Cuadrícula SAO'),
+              (BgPattern.sakura, 'Sakura'),
+              (BgPattern.stars, 'Estrellas'),
+              (BgPattern.bubbles, 'Burbujas'),
             ],
             onChanged: c.setBgPattern,
           ),

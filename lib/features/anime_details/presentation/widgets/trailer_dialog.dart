@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:media_kit/media_kit.dart';
@@ -70,6 +71,15 @@ class _TrailerPlayerDialogState extends State<TrailerPlayerDialog> {
   /// loading | playing | embed | error
   String _mode = 'loading';
   String _status = 'Conectando con YouTube…';
+  bool _embedFallbackStarted = false;
+
+  bool get _isWindows => defaultTargetPlatform == TargetPlatform.windows;
+
+  void _embedLoadFailed() {
+    if (!_isWindows || _embedFallbackStarted || !mounted) return;
+    _embedFallbackStarted = true;
+    unawaited(_startExtraction());
+  }
 
   @override
   void initState() {
@@ -390,12 +400,21 @@ class _TrailerPlayerDialogState extends State<TrailerPlayerDialog> {
         ),
         initialSettings: InAppWebViewSettings(
           javaScriptEnabled: true,
+          // Windows-only: WebView2's default Edge UA gets rejected by
+          // YouTube embeds more often; a desktop Chrome UA fixes it.
+          userAgent: _isWindows ? _kUserAgent : null,
           mediaPlaybackRequiresUserGesture: false,
           allowsInlineMediaPlayback: true,
           transparentBackground: false,
         ),
         onWebViewCreated: _probeEmbed,
         onLoadStop: (webController, url) => _probeEmbed(webController),
+        onReceivedError: (controller, request, error) {
+          if (request.isForMainFrame ?? true) _embedLoadFailed();
+        },
+        onLoadHttpError: (controller, url, statusCode, description) {
+          if (statusCode >= 400) _embedLoadFailed();
+        },
       );
     }
     return Center(

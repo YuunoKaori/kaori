@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -16,6 +17,14 @@ const bool _kDebugStripBox = false;
 /// WebView is ever animating — the single-active-surface rule that
 /// keeps ad cost near zero while browsing.
 final ValueNotifier<bool> kaoriCarouselAdActive = ValueNotifier(false);
+
+/// Ads run ONLY on Windows now (user decision): every ad surface
+/// collapses on Android and other platforms.
+bool get _adsAllowedHere => defaultTargetPlatform != TargetPlatform.android;
+
+const String _kWindowsUA =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+    '(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 
 /// 300x250 banner + Social Bar page stretched to fill any frame
 /// exactly: the WebView renders at 300x250 and Dart's Transform
@@ -159,6 +168,9 @@ class _CarouselAdViewState extends State<_CarouselAdView> {
       ),
       initialSettings: InAppWebViewSettings(
         javaScriptEnabled: true,
+        userAgent: defaultTargetPlatform == TargetPlatform.windows
+            ? _kWindowsUA
+            : null,
         // Opaque surface: transparent AndroidViews force software
         // compositing every frame. Ads don't scroll themselves.
         transparentBackground: false,
@@ -391,6 +403,9 @@ class _AdsterraBannerTileState extends State<AdsterraBannerTile> {
               ),
               initialSettings: InAppWebViewSettings(
                 javaScriptEnabled: true,
+                userAgent: defaultTargetPlatform == TargetPlatform.windows
+                    ? _kWindowsUA
+                    : null,
                 transparentBackground: false,
                 disableHorizontalScroll: true,
                 disableVerticalScroll: true,
@@ -454,6 +469,7 @@ class _AdsterraBannerTileState extends State<AdsterraBannerTile> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_adsAllowedHere) return const SizedBox.shrink();
     if (_enabled != true) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -534,6 +550,7 @@ class AdsterraSocialSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!_adsAllowedHere) return const SizedBox.shrink();
     return LayoutBuilder(
       builder: (context, constraints) {
         return ClipPath(

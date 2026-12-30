@@ -334,7 +334,9 @@ namespace KaoriBoot
         {
             FlatStyle = FlatStyle.Flat;
             FlatAppearance.BorderSize = 0;
-            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint, true);
+            BackColor = Color.Transparent;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.SupportsTransparentBackColor, true);
         }
         protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { hover = false; pressed = false; Invalidate(); base.OnMouseLeave(e); }
@@ -347,8 +349,8 @@ namespace KaoriBoot
             int w = Width, h = Height, c = 9;
             GraphicsPath path = new GraphicsPath();
             path.AddLines(new Point[] {
-                new Point(c,0), new Point(w-c,0), new Point(w,c), new Point(w,h-c),
-                new Point(w-c,h), new Point(c,h), new Point(0,h-c), new Point(0,c), new Point(c,0) });
+                new Point(0,0), new Point(w-c,0), new Point(w,c), new Point(w,h),
+                new Point(c,h), new Point(0,h-c), new Point(0,0) });
             Brush fill;
             Color borderColor;
             if (!Enabled)
@@ -405,6 +407,7 @@ namespace KaoriBoot
         string progressText = "";
         double displayPct;
         int doneAnim;
+        int shimmerX;
         System.Windows.Forms.Timer animTimer;
         System.Collections.Generic.List<AnimItem> anims = new System.Collections.Generic.List<AnimItem>();
         System.Collections.Generic.List<Control> animControls = new System.Collections.Generic.List<Control>();
@@ -460,7 +463,7 @@ namespace KaoriBoot
             // install page controls
             titleLbl = MakeLabel("Instalar Kaori", 16f, FontStyle.Bold, Color.White, 88, 30, 320, 30);
             descLbl = MakeLabel(
-                "Tu app de anime con perfiles, salas para ver juntos y descargas sin conexion. Elige la carpeta y pulsa Instalar.",
+                "Perfiles, salas para ver juntos y descargas para ver donde quieras.",
                 9.5f, FontStyle.Regular, Color.FromArgb(255, 200, 192, 220), 24, 80, 460, 40);
             pathLbl = MakeLabel("Carpeta de instalacion", 9.5f, FontStyle.Regular,
                 Color.FromArgb(255, 200, 192, 220), 24, 122, 300, 20);
@@ -577,8 +580,8 @@ namespace KaoriBoot
             int w = ClientSize.Width, h = ClientSize.Height, c = 22;
             GraphicsPath path = new GraphicsPath();
             path.AddLines(new Point[] {
-                new Point(c,0), new Point(w-c,0), new Point(w,c), new Point(w,h-c),
-                new Point(w-c,h), new Point(c,h), new Point(0,h-c), new Point(0,c), new Point(c,0) });
+                new Point(0,0), new Point(w-c,0), new Point(w,c), new Point(w,h),
+                new Point(c,h), new Point(0,h-c), new Point(0,0) });
             Region = new Region(path);
             path.Dispose();
         }
@@ -626,8 +629,8 @@ namespace KaoriBoot
             closeBtn.Visible = !(st == STATE_INSTALLING || st == STATE_UNINSTALLING);
             if (st == STATE_INSTALL) { primaryBtn.Text = "Instalar"; secondaryBtn.Text = "Cancelar"; primaryBtn.Enabled = true; secondaryBtn.Enabled = true; }
             if (st == STATE_UNINSTALL) { primaryBtn.Text = "Desinstalar"; secondaryBtn.Text = "Cancelar"; primaryBtn.Enabled = true; secondaryBtn.Enabled = true; }
-            if (st == STATE_DONE) { primaryBtn.Text = "Abrir Kaori"; secondaryBtn.Text = "Finalizar"; }
-            if (st == STATE_UNDONE) { primaryBtn.Text = "Cerrar"; secondaryBtn.Text = ""; secondaryBtn.Visible = false; }
+            if (st == STATE_DONE) { primaryBtn.Text = "Abrir Kaori"; secondaryBtn.Text = "Finalizar"; primaryBtn.Enabled = true; secondaryBtn.Enabled = true; }
+            if (st == STATE_UNDONE) { primaryBtn.Text = "Cerrar"; secondaryBtn.Text = ""; secondaryBtn.Visible = false; primaryBtn.Enabled = true; }
             if (st == STATE_INSTALLING || st == STATE_UNINSTALLING)
             {
                 primaryBtn.Enabled = false;
@@ -671,12 +674,11 @@ namespace KaoriBoot
             }
             if (state == STATE_INSTALLING || state == STATE_UNINSTALLING)
             {
+                shimmerX += 3;
                 double diff = progressPct - displayPct;
                 if (Math.Abs(diff) > 0.4)
-                {
                     displayPct += diff * 0.18;
-                    Invalidate();
-                }
+                Invalidate();
             }
             if ((state == STATE_DONE || state == STATE_UNDONE) && doneAnim < 100)
             {
@@ -754,7 +756,7 @@ namespace KaoriBoot
                             {
                                 progressPct = p2;
                                 progressText = name;
-                                statusLbl.Text = "Instalando " + n2;
+                                statusLbl.Text = "Instalando " + n2 + "  ·  " + p2 + "%";
                                 Invalidate();
                             }), pct, name);
                         }
@@ -863,17 +865,32 @@ namespace KaoriBoot
             // progress track (installing/uninstalling)
             if (state == STATE_INSTALLING || state == STATE_UNINSTALLING)
             {
-                Rectangle track = new Rectangle(24, 252, w - 48, 10);
+                Rectangle track = new Rectangle(24, 252, w - 48, 12);
+                int cc = 6;
+                GraphicsPath trackPath = new GraphicsPath();
+                trackPath.AddLines(new Point[] {
+                    new Point(track.X, track.Y), new Point(track.Right - cc, track.Y),
+                    new Point(track.Right, track.Y + cc), new Point(track.Right, track.Bottom),
+                    new Point(track.X + cc, track.Bottom), new Point(track.X, track.Bottom - cc),
+                    new Point(track.X, track.Y) });
                 using (Brush tb = new SolidBrush(Color.FromArgb(255, 36, 31, 48)))
-                    g.FillRectangle(tb, track);
+                    g.FillPath(tb, trackPath);
                 int fillW = (int)(track.Width * displayPct / 100.0);
                 if (fillW > 0)
                 {
                     using (LinearGradientBrush fb = new LinearGradientBrush(track,
                         Color.FromArgb(255, 124, 108, 240), Color.FromArgb(255, 236, 64, 122),
                         LinearGradientMode.Horizontal))
+                    {
+                        g.SetClip(trackPath);
                         g.FillRectangle(fb, track.X, track.Y, fillW, track.Height);
+                        int sx = track.X + (int)(shimmerX % (fillW + 36)) - 18;
+                        using (Brush sh = new SolidBrush(Color.FromArgb(70, 255, 255, 255)))
+                            g.FillRectangle(sh, sx, track.Y, 18, track.Height);
+                        g.ResetClip();
+                    }
                 }
+                trackPath.Dispose();
             }
             // animated check on done pages
             if (state == STATE_DONE || state == STATE_UNDONE)
@@ -900,8 +917,8 @@ namespace KaoriBoot
             int c = 22;
             GraphicsPath border = new GraphicsPath();
             border.AddLines(new Point[] {
-                new Point(c,1), new Point(w-c,1), new Point(w-1,c), new Point(w-1,h-c),
-                new Point(w-c,h-1), new Point(c,h-1), new Point(1,h-c), new Point(1,c), new Point(c,1) });
+                new Point(1,1), new Point(w-c,1), new Point(w-1,c), new Point(w-1,h-1),
+                new Point(c,h-1), new Point(1,h-c), new Point(1,1) });
             using (Pen pen = new Pen(Color.FromArgb(150, 124, 108, 240), 1f))
                 g.DrawPath(pen, border);
             border.Dispose();
