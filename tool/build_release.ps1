@@ -25,17 +25,17 @@ $refs = @(
     /resource:icon.png,KaoriIcon tool\bootstrapper\KaoriBoot.cs
 if ($LASTEXITCODE -ne 0) { throw "csc boot_small fallo" }
 
-& $csc /nologo /target:winexe /optimize /win32icon:windows\runner\resources\app_icon.ico /out:build\Kaori-0.3.2-windows-setup.exe @refs `
+& $csc /nologo /target:winexe /optimize /win32icon:windows\runner\resources\app_icon.ico /out:build\Kaori-0.3.3-windows-setup.exe @refs `
     /resource:build\payload.zip,KaoriPayload `
     /resource:build\boot_small.exe,KaoriBootSmall `
     /resource:icon.png,KaoriIcon tool\bootstrapper\KaoriBoot.cs
 if ($LASTEXITCODE -ne 0) { throw "csc setup fallo" }
 
-Copy-Item build\app\outputs\flutter-apk\app-release.apk build\Kaori-0.3.2-android.apk -Force
+Copy-Item build\app\outputs\flutter-apk\app-release.apk build\Kaori-0.3.3-android.apk -Force
 
 ""
 "=== ARTIFACTOS LISTOS ==="
-Get-ChildItem build\Kaori-0.3.2-android.apk, build\Kaori-0.3.2-windows-setup.exe | ForEach-Object {
+Get-ChildItem build\Kaori-0.3.3-android.apk, build\Kaori-0.3.3-windows-setup.exe | ForEach-Object {
     "  $($_.Name)  ($([math]::Round($_.Length/1MB,1)) MB)"
 }
-"Sube con: gh release upload <tag> build\Kaori-0.3.2-android.apk build\Kaori-0.3.2-windows-setup.exe --clobber"
+"Sube con: gh release upload <tag> build\Kaori-0.3.3-android.apk build\Kaori-0.3.3-windows-setup.exe --clobber"

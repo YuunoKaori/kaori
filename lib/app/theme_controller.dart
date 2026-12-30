@@ -94,6 +94,17 @@ class ThemeController extends ChangeNotifier {
     _bgPattern = BgPattern.values.asNameMap()[pattern] ?? BgPattern.sakura;
     _bgColorA = _readColor(prefs.getString(_kBgColorA), _bgColorA);
     _bgColorB = _readColor(prefs.getString(_kBgColorB), _bgColorB);
+    // 0.3.3 one-time forced customization: sakura background with
+    // animations on. Runs once only — later updates always respect
+    // whatever background the user has configured.
+    const forcedKey = 'bg_forced_033_done';
+    if (!(prefs.getBool(forcedKey) ?? false)) {
+      _bgPattern = BgPattern.sakura;
+      _bgAnimations = true;
+      await prefs.setString(_kBgPattern, _bgPattern.name);
+      await prefs.setBool(_kBgAnimations, true);
+      await prefs.setBool(forcedKey, true);
+    }
     notifyListeners();
   }
 
