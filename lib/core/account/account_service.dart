@@ -842,6 +842,14 @@ display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
       guest.linkedUserId = user.id;
       guest.isGuest = false;
       guest.googleAvatarUrl ??= googleAvatarUrl;
+      if (guest.googleAvatarUrl != null) guest.useGooglePhoto = true;
+      // A freshly created default guest is still called "Invitado":
+      // show the Google account's name in the profile picker.
+      final gName = (currentUser?.displayName ?? '').trim();
+      if ((guest.name.trim().isEmpty || guest.name.trim() == 'Invitado') &&
+          gName.isNotEmpty) {
+        guest.name = gName;
+      }
       await svc.updateProfile(guest);
       await svc.renameAccountFolderToLinked(guest);
       _listsLoaded = false;

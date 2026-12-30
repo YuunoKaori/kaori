@@ -1,27 +1,41 @@
-# Compila Kaori completo: APKs (por ABI) + Windows + instalador Inno Setup.
+# Compila Kaori completo: APK + Windows + instalador propio (bootstrapper C# sin bordes).
 # Uso:  powershell -ExecutionPolicy Bypass -File tool\build_release.ps1
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-flutter build apk --release --split-per-abi
-if ($LASTEXITCODE -ne 0) { throw "flutter build apk falló" }
+flutter build apk --release
+if ($LASTEXITCODE -ne 0) { throw "flutter build apk fallo" }
 
 flutter build windows --release
-if ($LASTEXITCODE -ne 0) { throw "flutter build windows falló" }
+if ($LASTEXITCODE -ne 0) { throw "flutter build windows fallo" }
 
-$iscc = "C:\Users\kiosk\AppData\Local\Programs\Inno Setup 6\ISCC.exe"
-if (-not (Test-Path $iscc)) { throw "ISCC no encontrado: $iscc" }
-& $iscc "tool\kaori.iss"
-if ($LASTEXITCODE -ne 0) { throw "Inno Setup falló" }
+Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath build\payload.zip -Force
+
+$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if (-not (Test-Path $csc)) { throw "csc no encontrado: $csc" }
+$refs = @(
+    "/reference:System.Windows.Forms.dll",
+    "/reference:System.Drawing.dll",
+    "/reference:System.IO.Compression.dll",
+    "/reference:System.IO.Compression.FileSystem.dll",
+    "/reference:Microsoft.CSharp.dll"
+)
+& $csc /nologo /target:winexe /optimize /out:build\boot_small.exe @refs `
+    /resource:icon.png,KaoriIcon tool\bootstrapper\KaoriBoot.cs
+if ($LASTEXITCODE -ne 0) { throw "csc boot_small fallo" }
+
+& $csc /nologo /target:winexe /optimize /out:build\Kaori-0.3.0-windows-setup.exe @refs `
+    /resource:build\payload.zip,KaoriPayload `
+    /resource:build\boot_small.exe,KaoriBootSmall `
+    /resource:icon.png,KaoriIcon tool\bootstrapper\KaoriBoot.cs
+if ($LASTEXITCODE -ne 0) { throw "csc setup fallo" }
+
+Copy-Item build\app\outputs\flutter-apk\app-release.apk build\Kaori-0.3.0-android.apk -Force
 
 ""
 "=== ARTIFACTOS LISTOS ==="
-Get-ChildItem "build\app\outputs\flutter-apk\app-*-release.apk" | ForEach-Object {
-  "  APK  $($_.Name)  ($([math]::Round($_.Length/1MB,1)) MB)"
+Get-ChildItem build\Kaori-0.3.0-android.apk, build\Kaori-0.3.0-windows-setup.exe | ForEach-Object {
+    "  $($_.Name)  ($([math]::Round($_.Length/1MB,1)) MB)"
 }
-$setup = Get-ChildItem "build\Kaori-*-windows-setup.exe" |
-  Sort-Object LastWriteTime -Descending | Select-Object -First 1
-  "  WIN  $($setup.Name)  ($([math]::Round($setup.Length/1MB,1)) MB)"
-  ""
-  "Sube con: gh release create <version> app-arm64-v8a... apparmeabi.. (ver website/README.md)"
+"Sube con: gh release upload <tag> build\Kaori-0.3.0-android.apk build\Kaori-0.3.0-windows-setup.exe --clobber"

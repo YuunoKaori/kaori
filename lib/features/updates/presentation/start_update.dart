@@ -10,7 +10,7 @@ import '../data/update_checker.dart';
 /// Starts an update for the current platform.
 ///
 /// Windows: downloads the setup .exe to %TEMP% and installs it
-/// SILENTLY (Inno /VERYSILENT, same AppId → in-place update), then
+/// SILENTLY (NSIS /S, in-place via the uninstall registry key), then
 /// relaunches the updated app automatically. No installer clicks.
 /// Other platforms: opens the asset URL (the browser handles the download).
 Future<void> startUpdate(BuildContext context, ReleaseAsset asset) async {
@@ -42,14 +42,14 @@ Future<void> startUpdate(BuildContext context, ReleaseAsset asset) async {
         client.close();
       }
       if (context.mounted) Navigator.pop(context);
-      // Silent install + self-restart: the installer closes the
-      // running app (CloseApplications), replaces files, then the
+      // Silent install + self-restart: the NSIS installer closes the
+      // running app (taskkill), replaces files in place, then the
       // PowerShell chain relaunches the updated app. Per-user
       // install ({localappdata}) needs no elevation.
       final exePath = Platform.resolvedExecutable;
       final script =
           "Start-Process -FilePath '${file.path.replaceAll("'", "''")}' "
-          "-ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait; "
+          "-ArgumentList '/S' -Wait; "
           "Start-Process -FilePath '${exePath.replaceAll("'", "''")}'";
       await Process.start('powershell', [
         '-NoProfile',

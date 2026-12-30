@@ -345,11 +345,28 @@ class _StartupGateState extends State<StartupGate> {
     });
   }
 
+  /// If the wizard ended with an active session on a GUEST profile
+  /// (the default profile created at first install, signed in during
+  /// the wizard), that guest IS the account now: link it (folder →
+  /// `Cuenta(<uid>)`, Google name/photo, cloud lists merged) so the
+  /// picker shows the Google profile, not a stranger guest.
+  Future<void> _linkActiveGuestIfSignedIn() async {
+    try {
+      final svc = ProfileService.instance;
+      await svc.load();
+      final p = svc.activeProfile;
+      if (p == null || !p.isGuest) return;
+      if (AccountService.instance.currentUser == null) return;
+      await AccountService.instance.linkGuestProfileToCurrentSession(p);
+    } catch (_) {}
+  }
+
   /// First time THIS profile is selected: run its own welcome
   /// wizard (device onboarding already done), then mark it seen.
   Future<void> _finishProfileWelcome() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(SettingsRepository.onboardingDoneKey, true);
+    await _linkActiveGuestIfSignedIn();
     try {
       final svc = ProfileService.instance;
       final p = svc.activeProfile;
@@ -366,8 +383,16 @@ class _StartupGateState extends State<StartupGate> {
   Future<void> _finishOnboarding() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(SettingsRepository.onboardingDoneKey, true);
+    await _linkActiveGuestIfSignedIn();
     try {
-      await ProfileService.instance.load();
+      // This profile just SAW the welcome wizard: never show it again.
+      final svc = ProfileService.instance;
+      await svc.load();
+      final p = svc.activeProfile;
+      if (p != null && !p.welcomeSeen) {
+        p.welcomeSeen = true;
+        await svc.updateProfile(p);
+      }
     } catch (_) {}
     if (!mounted) return;
     setState(() {
