@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin:0; padding:0; background:#000000; overflow:hidden; }
+  #kaori-ad {
+    width:320px; height:auto; margin:0 auto;
+    transform-origin:top center;
+  }
+</style>
+</head>
+<body>
+<div id="kaori-ad">
+<script>
+  atOptions = {
+    'key' : 'ab6d15fa11da0ffce71a9f13a4ea62f1',
+    'format' : 'iframe',
+    'height' : 50,
+    'width' : 320,
+    'params' : {}
+  };
+</script>
+<script data-cfasync="false" src="https://bauval.org/22/ab6d15fa11da0ffce71a9f13a4ea62f1"></script>
+</div>
+<script>
+(function () {
+  function fit() {
+    var el = document.getElementById('kaori-ad');
+    if (!el || !el.offsetWidth) return;
+    el.style.transform = 'scale(' + (window.innerWidth / el.offsetWidth) + ')';
+  }
+  setInterval(fit, 2000);
+  window.addEventListener('load', fit);
+  window.addEventListener('resize', fit);
+  fit();
+})();
+</script>
+<script>
+(function () {
+  var last = 0;
+  function report() {
+    var el = document.querySelector('#kaori-ad iframe') || document.getElementById('kaori-ad');
+    if (!el) return;
+    var h = Math.round(el.getBoundingClientRect().height);
+    if (Math.abs(h - last) > 1) {
+      last = h;
+      if (window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
+        window.flutter_inappwebview.callHandler('kaoriAdHeight', h);
+      }
+    }
+  }
+  setInterval(report, 2500);
+  window.addEventListener('load', report);
+})();
+</script>
+</body>
+</html>

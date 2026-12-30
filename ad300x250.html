@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body {
+    height:100%; margin:0; padding:0; background:#000000; overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #kaori-banner { width:300px; height:250px; flex:none; transform-origin:center center; }
+</style>
+</head>
+<body>
+<div id="kaori-banner">
+<script>
+  atOptions = {
+    'key' : '72c834477258db9aa92eb1977b5c2df8',
+    'format' : 'iframe',
+    'height' : 250,
+    'width' : 300,
+    'params' : {}
+  };
+</script>
+<script data-cfasync="false" src="https://bauval.org/22/72c834477258db9aa92eb1977b5c2df8"></script>
+</div>
+<script data-cfasync="false" src="https://bauval.org/14/b768e70a2063ad00a8f15993fda65a8e"></script>
+<script>
+(function () {
+  function fit() {
+    var el = document.getElementById('kaori-banner');
+    if (!el || !el.offsetWidth || !el.offsetHeight) return;
+    var sx = window.innerWidth / el.offsetWidth;
+    var sy = window.innerHeight / el.offsetHeight;
+    el.style.transform = 'scale(' + sx + ',' + sy + ')';
+  }
+  setInterval(fit, 2000);
+  window.addEventListener('load', fit);
+  window.addEventListener('resize', fit);
+  fit();
+})();
+</script>
+</body>
+</html>
