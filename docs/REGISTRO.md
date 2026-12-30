@@ -445,6 +445,12 @@ Plan cuando se implemente: botón “Ver juntos” en el reproductor → crear/u
 - **Tiempos remotos en vivo**: el overlay ya no muestra la posicion congelada del ultimo heartbeat (cada ~5s); recibe los snapshots de la sala (`positionMs/playing/receivedAt`) y los extrapola a "ahora" en cada tick de su stream de posicion (como ya hacia con el marcador del otro en la barra), asi el anfitrion ve el segundo exacto de los demas moverse en tiempo real, junto a su propio tiempo y con el color de su barra.
 - Publicacion de la **0.3.1** en GitHub (release con APK build 3003 + setup del bootstrapper propio), tras OK del usuario.
 
+## 43. 0.3.3: Sakura forzado una sola vez + actualizador en segundo plano (2026-12-30)
+
+- **Migracion forzada unica en la 0.3.3** (`bg_forced_033_done`): al actualizar, el fondo pasa a Sakura con animaciones activadas una sola vez; las actualizaciones futuras respetan lo que el usuario configure.
+- **Actualizador en segundo plano**: la descarga corre con banner de progreso no modal (la app sigue usable, con boton Cancelar); al terminar abre directamente la pantalla de instalacion (GUI del setup), sin cerrar la app ni cadenas de PowerShell (la cadena anterior moria al cerrarse la app y el instalador nunca se ejecutaba). En Android abre el APK descargado con el instalador del sistema (respaldo: navegador).
+- Release **0.3.3** publicada (APK build 3005 + setup del bootstrapper), para probar el actualizador desde la 0.3.2.
+
 ## 41. Icono del instalador + autofocus solo TV (2026-12-30)
 
 - **Icono en la barra de tareas**: el bootstrapper compilaba sin icono incrustado y Windows mostraba el generico. Ahora ambos csc llevan `/win32icon:windows\runner\resources\app_icon.ico` y la ventana toma `Icon.ExtractAssociatedIcon` al abrir. Verificado en captura: el boton de la barra usa el icono de la app.
