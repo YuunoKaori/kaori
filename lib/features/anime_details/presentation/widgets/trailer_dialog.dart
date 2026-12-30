@@ -91,6 +91,12 @@ class _TrailerPlayerDialogState extends State<TrailerPlayerDialog> {
   /// instantly, skipping up to 100s of stream extraction. The
   /// extraction layers below only run if the embed probe reports
   /// the video unavailable/blocked.
+  ///
+  /// Windows exception: direct YouTube embeds fail in WebView2 with
+  /// "Error 153" (player configuration / origin checks). On Windows
+  /// the embed loads our hosted trailer page instead (real HTTPS
+  /// origin + referrer, like any website embedding a video), with
+  /// fast native extraction as the fallback. Android untouched.
   Future<void> _start() async {
     if (!mounted) return;
     setState(() {
@@ -110,8 +116,16 @@ class _TrailerPlayerDialogState extends State<TrailerPlayerDialog> {
 
     final yt = YoutubeExplode();
     _yt = yt;
-    Object? lastError;
 
+    // Fast path: race every client group — the first manifest that
+    // answers wins (usually 1-3s) instead of walking the list
+    // sequentially with a long timeout per group.
+    final first = await _raceFirstManifest(yt);
+    if (!mounted) return;
+    if (first != null && await _tryManifest(first)) return;
+    if (!mounted) return;
+
+    // Slow path: walk the groups sequentially, short timeouts.
     for (var g = 0; g < _clientGroups.length; g++) {
       if (!mounted) return;
       setState(
@@ -122,40 +136,75 @@ class _TrailerPlayerDialogState extends State<TrailerPlayerDialog> {
       try {
         manifest = await yt.videos.streams
             .getManifest(widget.youtubeId, ytClients: _clientGroups[g])
-            .timeout(const Duration(seconds: 20));
-      } catch (e) {
-        lastError = e;
+            .timeout(const Duration(seconds: 8));
+      } catch (_) {
         continue;
       }
       if (!mounted) return;
-
-      // Layer 1: muxed (audio+video in one file) — simplest and most
-      // reliable in the native player.
-      if (manifest.muxed.isNotEmpty) {
-        final stream = _bestMuxed(manifest.muxed);
-        if (await _playNative(stream.url.toString())) return;
-        if (!mounted) return;
-        continue;
-      }
-
-      // Layer 2: adaptive video + separate audio track.
-      if (manifest.videoOnly.isNotEmpty && manifest.audioOnly.isNotEmpty) {
-        final video = _bestVideoOnly(manifest.videoOnly);
-        final audio = _bestAudio(manifest.audioOnly);
-        if (await _playNative(
-          video.url.toString(),
-          audioUrl: audio.url.toString(),
-        )) {
-          return;
-        }
-        if (!mounted) return;
-      }
+      if (await _tryManifest(manifest)) return;
     }
 
-    debugPrint('Kaori: trailer extraction failed: $lastError');
+    debugPrint('Kaori: trailer extraction failed');
     if (!mounted) return;
+    // Windows: extraction went first and failed — fall back to the
+    // embed before giving up (bounded by _embedFallbackStarted).
+    if (_isWindows && !_embedFallbackStarted) {
+      _embedFallbackStarted = true;
+      setState(() {
+        _mode = 'embed';
+        _status = 'Cargando tráiler…';
+      });
+      return;
+    }
     // Both the embed (probed unavailable) and extraction failed.
     setState(() => _mode = 'error');
+  }
+
+  Future<StreamManifest?> _raceFirstManifest(YoutubeExplode yt) async {
+    final completer = Completer<StreamManifest?>();
+    var pending = _clientGroups.length;
+    for (final group in _clientGroups) {
+      unawaited(() async {
+        try {
+          final m = await yt.videos.streams
+              .getManifest(widget.youtubeId, ytClients: group)
+              .timeout(const Duration(seconds: 12));
+          if (!completer.isCompleted) completer.complete(m);
+        } catch (_) {
+          pending--;
+          if (pending <= 0 && !completer.isCompleted) {
+            completer.complete(null);
+          }
+        }
+      }());
+    }
+    try {
+      return await completer.future.timeout(
+        const Duration(seconds: 15),
+        onTimeout: () => null,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> _tryManifest(StreamManifest manifest) async {
+    if (manifest.muxed.isNotEmpty) {
+      final stream = _bestMuxed(manifest.muxed);
+      if (await _playNative(stream.url.toString())) return true;
+      if (!mounted) return false;
+    }
+    if (manifest.videoOnly.isNotEmpty && manifest.audioOnly.isNotEmpty) {
+      final video = _bestVideoOnly(manifest.videoOnly);
+      final audio = _bestAudio(manifest.audioOnly);
+      if (await _playNative(
+        video.url.toString(),
+        audioUrl: audio.url.toString(),
+      )) {
+        return true;
+      }
+    }
+    return false;
   }
 
   MuxedStreamInfo _bestMuxed(List<MuxedStreamInfo> streams) {
@@ -388,15 +437,22 @@ class _TrailerPlayerDialogState extends State<TrailerPlayerDialog> {
       );
     }
     if (_mode == 'embed') {
-      final embedUrl =
-          'https://www.youtube-nocookie.com/embed/${widget.youtubeId}'
-          '?autoplay=1&playsinline=1&rel=0&loop=1'
-          '&playlist=${widget.youtubeId}'
-          '&origin=https://$_kAppId';
+      // Windows: load our hosted trailer page (real HTTPS origin, so
+      // YouTube accepts the embed — direct embeds hit Error 153 in
+      // WebView2). Android keeps the nocookie embed exactly as before.
+      final embedUrl = _isWindows
+          ? 'https://yuunokaori.github.io/kaori/trailer.html'
+                '?id=${widget.youtubeId}'
+          : 'https://www.youtube-nocookie.com/embed/${widget.youtubeId}'
+                '?autoplay=1&playsinline=1&rel=0&loop=1'
+                '&playlist=${widget.youtubeId}'
+                '&origin=https://$_kAppId';
       return InAppWebView(
         initialUrlRequest: URLRequest(
           url: WebUri(embedUrl),
-          headers: {'Referer': 'https://$_kAppId'},
+          headers: _isWindows
+              ? {'Referer': 'https://yuunokaori.github.io/kaori/'}
+              : {'Referer': 'https://$_kAppId'},
         ),
         initialSettings: InAppWebViewSettings(
           javaScriptEnabled: true,
@@ -407,7 +463,19 @@ class _TrailerPlayerDialogState extends State<TrailerPlayerDialog> {
           allowsInlineMediaPlayback: true,
           transparentBackground: false,
         ),
-        onWebViewCreated: _probeEmbed,
+        onWebViewCreated: (controller) {
+          if (_isWindows) {
+            controller.addJavaScriptHandler(
+              handlerName: 'kaoriTrailer',
+              callback: (args) {
+                final state = args.isNotEmpty ? '${args.first}' : '';
+                if (state.startsWith('error')) _embedLoadFailed();
+                return null;
+              },
+            );
+          }
+          _probeEmbed(controller);
+        },
         onLoadStop: (webController, url) => _probeEmbed(webController),
         onReceivedError: (controller, request, error) {
           if (request.isForMainFrame ?? true) _embedLoadFailed();

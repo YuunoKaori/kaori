@@ -659,7 +659,8 @@ class _HomePageState extends State<HomePage> with RouteAware {
   Widget _buildLatestSliver(List<LatestEpisodeDto> episodes) {
     if (_latestView == _LatestView.list) {
       // No slot at all while ads are off (an empty tile = a hole).
-      final hasAd = _adsEnabled && episodes.length > _adIndex + 2;
+      final hasAd =
+          _adsEnabled && kaoriAdsEnabled && episodes.length > _adIndex + 2;
       return SliverList.separated(
         itemCount: episodes.length + (hasAd ? 1 : 0),
         separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -702,7 +703,10 @@ class _HomePageState extends State<HomePage> with RouteAware {
           delegate: SliverChildBuilderDelegate(
             (context, index) {
               // Ad tile embedded as one more cover (after the 8th).
-              final hasAd = _adsEnabled && episodes.length > _adIndex + 2;
+              final hasAd =
+                  _adsEnabled &&
+                  kaoriAdsEnabled &&
+                  episodes.length > _adIndex + 2;
               if (hasAd && index == _adIndex) return const AdsterraBannerTile();
               final episode =
                   episodes[index < _adIndex || !hasAd ? index : index - 1];
@@ -726,7 +730,11 @@ class _HomePageState extends State<HomePage> with RouteAware {
             },
             childCount:
                 episodes.length +
-                (_adsEnabled && episodes.length > _adIndex + 2 ? 1 : 0),
+                (_adsEnabled &&
+                        kaoriAdsEnabled &&
+                        episodes.length > _adIndex + 2
+                    ? 1
+                    : 0),
             // Cards carry no state worth keeping alive while scrolling.
             addAutomaticKeepAlives: false,
           ),

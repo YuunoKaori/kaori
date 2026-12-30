@@ -244,14 +244,27 @@ class SettingsRepository {
 
   Future<void> setAutoPlayNext(bool value) => _set(_keyAutoPlayNext, value);
 
+  /// Master ads switch: ads are disabled by default everywhere
+  /// ("Próximamente" in Ajustes). Flip to re-enable all surfaces.
+  static const bool adsFeatureEnabled = false;
+
   /// Live mirror of the banner-ads switch: tiles, strips and feed
   /// slots listen to it so toggling in Ajustes applies instantly
   /// (no restart, no stale holes). Seeded by the first getAdBanner()
   /// of the active profile.
-  static final ValueNotifier<bool> adBannerNotifier = ValueNotifier<bool>(true);
+  static final ValueNotifier<bool> adBannerNotifier = ValueNotifier<bool>(
+    adsFeatureEnabled,
+  );
   static bool _adBannerSeeded = false;
 
   Future<bool> getAdBanner() async {
+    if (!adsFeatureEnabled) {
+      if (!_adBannerSeeded) {
+        _adBannerSeeded = true;
+        adBannerNotifier.value = false;
+      }
+      return false;
+    }
     final value = await _get<bool>(_keyAdBanner) ?? true;
     if (!_adBannerSeeded) {
       _adBannerSeeded = true;
@@ -261,12 +274,18 @@ class SettingsRepository {
   }
 
   Future<void> setAdBanner(bool value) async {
+    if (!adsFeatureEnabled) {
+      adBannerNotifier.value = false;
+      return;
+    }
     await _set(_keyAdBanner, value);
     adBannerNotifier.value = value;
   }
 
-  Future<bool> getAdInterstitial() async =>
-      await _get<bool>(_keyAdInterstitial) ?? true;
+  Future<bool> getAdInterstitial() async {
+    if (!adsFeatureEnabled) return false;
+    return await _get<bool>(_keyAdInterstitial) ?? true;
+  }
 
   Future<void> setAdInterstitial(bool value) => _set(_keyAdInterstitial, value);
 

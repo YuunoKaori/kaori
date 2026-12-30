@@ -689,11 +689,13 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
                           _buildMetaPills(anime),
                           const SizedBox(height: 10),
                           _buildSynopsis(anime),
+                          if (anime.genres.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            _buildGenresWrap(anime),
+                          ],
                         ],
                       ),
                     ),
-                    const SizedBox(width: 18),
-                    Expanded(flex: 2, child: _buildDataColumn(anime)),
                   ],
                 )
               else ...[
@@ -739,13 +741,19 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
   }
 
   Widget _buildSynopsis(Anime anime) {
-    final synopsis = anime.synopsis;
-    if (synopsis == null || synopsis.isEmpty) {
+    final rawSynopsis = anime.synopsis;
+    if (rawSynopsis == null || rawSynopsis.isEmpty) {
       return const Text(
         'Sin sinopsis disponible',
         style: TextStyle(fontStyle: FontStyle.italic, color: Colors.white70),
       );
     }
+    // Collapse paragraph breaks the scraper leaves behind: they render
+    // as blank lines between points.
+    final synopsis = rawSynopsis
+        .replaceAll(RegExp(r'\s*\n\s*\n\s*'), ' ')
+        .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
+        .trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -802,61 +810,6 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
               ),
             ),
           ),
-      ],
-    );
-  }
-
-  /// Wide-screen right column: anime data + genres, sharing the header
-  /// row height with the cover + synopsis columns.
-  Widget _buildDataColumn(Anime anime) {
-    Widget row(String label, String? value) {
-      if (value == null || value.isEmpty) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 7),
-        child: RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: '$label:  ',
-                style: TextStyle(
-                  color: SaoColors.cyan,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
-              ),
-              TextSpan(
-                text: value,
-                style: const TextStyle(color: Colors.white, fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _SaoSectionHeader('Datos'),
-        row('Tipo', anime.category?.name),
-        row('Estado', anime.status.displayName),
-        row('Año', anime.year),
-        row('Temporada', anime.season),
-        row(
-          'Episodios',
-          anime.episodesCount > 0 ? '${anime.episodesCount}' : null,
-        ),
-        row(
-          'Puntuación',
-          anime.score != null
-              ? '${anime.score!.toStringAsFixed(2)}${anime.votes != null ? " (${anime.votes})" : ""}'
-              : null,
-        ),
-        if (anime.genres.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          const _SaoSectionHeader('Géneros'),
-          _buildGenresWrap(anime),
-        ],
       ],
     );
   }

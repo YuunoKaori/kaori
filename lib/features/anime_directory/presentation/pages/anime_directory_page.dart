@@ -873,7 +873,10 @@ class _AnimeDirectoryPageState extends State<AnimeDirectoryPage>
             delegate: SliverChildBuilderDelegate(
               (context, index) {
                 // Ad tile embedded as one more cover (after the 8th).
-                final hasAd = _adsEnabled && animes.length > _adIndex + 2;
+                final hasAd =
+                    _adsEnabled &&
+                    kaoriAdsEnabled &&
+                    animes.length > _adIndex + 2;
                 if (hasAd && index == _adIndex)
                   return const AdsterraBannerTile();
                 final anime =
@@ -896,7 +899,11 @@ class _AnimeDirectoryPageState extends State<AnimeDirectoryPage>
               },
               childCount:
                   animes.length +
-                  (_adsEnabled && animes.length > _adIndex + 2 ? 1 : 0),
+                  (_adsEnabled &&
+                          kaoriAdsEnabled &&
+                          animes.length > _adIndex + 2
+                      ? 1
+                      : 0),
               addAutomaticKeepAlives: false,
             ),
           ),

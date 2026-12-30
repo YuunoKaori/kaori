@@ -346,6 +346,18 @@ namespace KaoriBoot
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            // Paint the window background underneath first so the
+            // chamfered corners blend exactly with the form artwork.
+            if (Parent != null)
+            {
+                g.TranslateTransform(-Location.X, -Location.Y);
+                MainForm.PaintBackground(g, Parent.ClientSize.Width, Parent.ClientSize.Height);
+                g.ResetTransform();
+            }
+            else
+            {
+                g.Clear(BackColor);
+            }
             int w = Width, h = Height, c = 9;
             GraphicsPath path = new GraphicsPath();
             path.AddLines(new Point[] {
@@ -511,7 +523,7 @@ namespace KaoriBoot
             Controls.Add(secondaryBtn);
 
             statusLbl = MakeLabel("", 9f, FontStyle.Regular,
-                Color.FromArgb(255, 170, 180, 210), 24, 258, 460, 20);
+                Color.FromArgb(255, 170, 180, 210), 24, 230, 460, 20);
             Controls.Add(statusLbl);
 
             pollTimer = new System.Windows.Forms.Timer();
@@ -827,11 +839,8 @@ namespace KaoriBoot
             catch (Exception) { }
         }
 
-        protected override void OnPaint(PaintEventArgs e)
+        public static void PaintBackground(Graphics g, int w, int h)
         {
-            Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            int w = ClientSize.Width, h = ClientSize.Height;
             using (LinearGradientBrush bg = new LinearGradientBrush(
                 new Rectangle(0, 0, w, h),
                 Color.FromArgb(255, 13, 17, 26), Color.FromArgb(255, 26, 20, 46),
@@ -856,6 +865,14 @@ namespace KaoriBoot
             // violet base line
             using (Pen pen = new Pen(Color.FromArgb(255, 124, 108, 240), 2f))
                 g.DrawLine(pen, 22, h - 2, w - 22, h - 2);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            int w = ClientSize.Width, h = ClientSize.Height;
+            PaintBackground(g, w, h);
             // icon top-left
             if (iconImage != null)
             {
@@ -865,8 +882,8 @@ namespace KaoriBoot
             // progress track (installing/uninstalling)
             if (state == STATE_INSTALLING || state == STATE_UNINSTALLING)
             {
-                Rectangle track = new Rectangle(24, 252, w - 48, 12);
-                int cc = 6;
+                Rectangle track = new Rectangle(24, 258, w - 48, 8);
+                int cc = 4;
                 GraphicsPath trackPath = new GraphicsPath();
                 trackPath.AddLines(new Point[] {
                     new Point(track.X, track.Y), new Point(track.Right - cc, track.Y),

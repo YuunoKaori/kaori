@@ -18,13 +18,27 @@ const bool _kDebugStripBox = false;
 /// keeps ad cost near zero while browsing.
 final ValueNotifier<bool> kaoriCarouselAdActive = ValueNotifier(false);
 
-/// Ads run ONLY on Windows now (user decision): every ad surface
-/// collapses on Android and other platforms.
-bool get _adsAllowedHere => defaultTargetPlatform != TargetPlatform.android;
+/// Ads are OFF everywhere now (user decision, 2026-12-30): every ad
+/// surface collapses on all platforms and grids don't reserve ad
+/// slots. The widgets stay in the tree dormant so they can be
+/// re-enabled with a single change here.
+const bool kaoriAdsEnabled = SettingsRepository.adsFeatureEnabled;
+
+bool get _adsAllowedHere => kaoriAdsEnabled;
 
 const String _kWindowsUA =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
     '(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+
+/// Remote ad pages hosted on the project's own site (approved domain).
+/// Windows WebView2 loads initialData as about:blank (no referrer),
+/// which Adsterra refuses; loading the real pages fixes the fill.
+const String _kAd300Url = 'https://yuunokaori.github.io/kaori/ad300x250.html';
+const String _kAd320Url = 'https://yuunokaori.github.io/kaori/ad320x50.html';
+const String _kAd728Url = 'https://yuunokaori.github.io/kaori/ad728x90.html';
+const Map<String, String> _kAdReferer = {
+  'Referer': 'https://yuunokaori.github.io/kaori/',
+};
 
 /// 300x250 banner + Social Bar page stretched to fill any frame
 /// exactly: the WebView renders at 300x250 and Dart's Transform
@@ -153,6 +167,14 @@ class _CarouselAdViewState extends State<_CarouselAdView> {
   @override
   Widget build(BuildContext context) {
     final webView = InAppWebView(
+      onReceivedError: (controller, request, error) {
+        debugPrint(
+          'Kaori: carousel ad error ${request.url} -> ${error.description}',
+        );
+      },
+      onLoadHttpError: (controller, url, statusCode, description) {
+        debugPrint('Kaori: carousel ad http $statusCode $url');
+      },
       onWebViewCreated: (controller) {
         _controller = controller;
         if (_effectivelyPaused) {
@@ -160,12 +182,17 @@ class _CarouselAdViewState extends State<_CarouselAdView> {
           WidgetsBinding.instance.addPostFrameCallback((_) => _applyPaused());
         }
       },
-      initialData: InAppWebViewInitialData(
-        data: _htmlForMode(),
-        mimeType: 'text/html',
-        encoding: 'utf-8',
-        baseUrl: WebUri('https://yuunokaori.github.io/'),
-      ),
+      initialUrlRequest: defaultTargetPlatform == TargetPlatform.windows
+          ? URLRequest(url: WebUri(_kAd300Url), headers: _kAdReferer)
+          : null,
+      initialData: defaultTargetPlatform == TargetPlatform.windows
+          ? null
+          : InAppWebViewInitialData(
+              data: _htmlForMode(),
+              mimeType: 'text/html',
+              encoding: 'utf-8',
+              baseUrl: WebUri('https://yuunokaori.github.io/'),
+            ),
       initialSettings: InAppWebViewSettings(
         javaScriptEnabled: true,
         userAgent: defaultTargetPlatform == TargetPlatform.windows
@@ -390,17 +417,25 @@ class _AdsterraBannerTileState extends State<AdsterraBannerTile> {
           Positioned.fill(
             child: InAppWebView(
               key: ValueKey(desktop ? 'ad728' : 'ad320'),
-              initialData: InAppWebViewInitialData(
-                data: _htmlFor(
-                  codeW,
-                  codeH,
-                  desktop ? _desktopKey : _mobileKey,
-                  scale,
-                ),
-                mimeType: 'text/html',
-                encoding: 'utf-8',
-                baseUrl: WebUri('https://yuunokaori.github.io/'),
-              ),
+              initialUrlRequest: defaultTargetPlatform == TargetPlatform.windows
+                  ? URLRequest(
+                      url: WebUri(desktop ? _kAd728Url : _kAd320Url),
+                      headers: _kAdReferer,
+                    )
+                  : null,
+              initialData: defaultTargetPlatform == TargetPlatform.windows
+                  ? null
+                  : InAppWebViewInitialData(
+                      data: _htmlFor(
+                        codeW,
+                        codeH,
+                        desktop ? _desktopKey : _mobileKey,
+                        scale,
+                      ),
+                      mimeType: 'text/html',
+                      encoding: 'utf-8',
+                      baseUrl: WebUri('https://yuunokaori.github.io/'),
+                    ),
               initialSettings: InAppWebViewSettings(
                 javaScriptEnabled: true,
                 userAgent: defaultTargetPlatform == TargetPlatform.windows

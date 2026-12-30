@@ -497,7 +497,7 @@ class _SettingsPageState extends State<SettingsPage> {
       _SettingsRow(
         icon: KaoriIconKind.bell,
         title: 'Anuncios',
-        subtitle: 'Banner e intersticiales',
+        subtitle: 'Próximamente',
         onTap: () => _openSection('Anuncios', _sectionAnuncios),
       ),
       _SettingsRow(
@@ -678,6 +678,12 @@ class _SettingsPageState extends State<SettingsPage> {
     }
 
     void push(Widget page) {
+      // Wide two-pane layout: load into the right pane like the
+      // other sections; narrow screens keep route navigation.
+      if (MediaQuery.sizeOf(context).width >= 900) {
+        setState(() => _wideBuilder = () => page);
+        return;
+      }
       Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
     }
 
@@ -983,30 +989,15 @@ class _SettingsPageState extends State<SettingsPage> {
     const _SettingsRow(
       icon: KaoriIconKind.bell,
       title: 'Anuncios',
-      subtitle:
-          'Kaori es gratuita gracias a los anuncios. Puedes desactivar las categorías que no quieras ver.',
+      subtitle: 'Próximamente. Kaori no muestra publicidad por ahora.',
     ),
     _SettingsRow(
       icon: KaoriIconKind.screenPlay,
       title: 'Anuncios',
-      subtitle:
-          'Un solo interruptor para todos: tira, carrusel y anuncios entre contenidos',
-      trailing: _ChamferSwitch(
-        value: _adsBanner,
-        onChanged: (v) async {
-          if (v) {
-            setState(() => _adsBanner = true);
-            await _repo.setAdBanner(true);
-            await _repo.setAdInterstitial(true);
-            return;
-          }
-          // Turning ads off asks first: only "Aceptar" disables.
-          final ok = await _confirmDisableAds();
-          if (!ok || !mounted) return;
-          setState(() => _adsBanner = false);
-          await _repo.setAdBanner(false);
-          await _repo.setAdInterstitial(false);
-        },
+      subtitle: 'Próximamente',
+      trailing: Opacity(
+        opacity: 0.45,
+        child: _ChamferSwitch(value: false, onChanged: (_) {}),
       ),
     ),
   ];
