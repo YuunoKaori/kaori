@@ -79,6 +79,11 @@ ThemeData buildAppTheme({
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         shape: chamferButton,
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? BorderSide(color: scheme.primary, width: 2)
+              : BorderSide.none,
+        ),
         textStyle: const TextStyle(
           fontFamily: 'Rajdhani',
           fontWeight: FontWeight.w600,
@@ -89,6 +94,11 @@ ThemeData buildAppTheme({
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         shape: chamferButton,
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? BorderSide(color: scheme.primary, width: 2)
+              : BorderSide.none,
+        ),
         textStyle: const TextStyle(
           fontFamily: 'Rajdhani',
           fontWeight: FontWeight.w600,
@@ -99,6 +109,11 @@ ThemeData buildAppTheme({
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         shape: chamferButton,
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? BorderSide(color: scheme.primary, width: 2)
+              : BorderSide(color: scheme.outlineVariant),
+        ),
         textStyle: const TextStyle(
           fontFamily: 'Rajdhani',
           fontWeight: FontWeight.w600,
@@ -109,6 +124,11 @@ ThemeData buildAppTheme({
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         shape: chamferButton,
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? BorderSide(color: scheme.primary, width: 2)
+              : BorderSide.none,
+        ),
         textStyle: const TextStyle(
           fontFamily: 'Rajdhani',
           fontWeight: FontWeight.w600,

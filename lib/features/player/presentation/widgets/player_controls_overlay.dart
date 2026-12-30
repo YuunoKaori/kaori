@@ -63,6 +63,12 @@ class PlayerControlsOverlay extends StatefulWidget {
     this.hostWaitingLabel,
     this.onHostWaitingTap,
     this.showTitle = false,
+    this.onSyncNow,
+    this.showVolume = true,
+    this.volume = 100,
+    this.onVolumeChanged,
+    this.remoteTimes,
+    this.remoteTimeColor,
   });
 
   final KaoriPlayer player;
@@ -156,6 +162,21 @@ class PlayerControlsOverlay extends StatefulWidget {
   /// room chat card already carries the title and episode).
   final bool showTitle;
 
+  /// Sincronizar button (in-room only). Null hides it.
+  final VoidCallback? onSyncNow;
+
+  /// Volume cluster visibility (hidden on Android TV).
+  final bool showVolume;
+
+  /// Current volume 0..100.
+  final double volume;
+  final ValueChanged<double>? onVolumeChanged;
+
+  /// Other participants' projected times (host view), shown next to
+  /// my own time in [remoteTimeColor] (the progress-bar color).
+  final List<({String name, Duration position, bool playing})>? remoteTimes;
+  final Color? remoteTimeColor;
+
   @override
   State<PlayerControlsOverlay> createState() => PlayerControlsOverlayState();
 }
@@ -163,6 +184,9 @@ class PlayerControlsOverlay extends StatefulWidget {
 class PlayerControlsOverlayState extends State<PlayerControlsOverlay> {
   bool _visible = true;
   Timer? _hideTimer;
+  bool _volumeOpen = false;
+  bool _volumeDragging = false;
+  double _sliderVolume = 100;
   late Duration _position;
   late Duration _duration;
   late bool _playing;
@@ -200,9 +224,40 @@ class PlayerControlsOverlayState extends State<PlayerControlsOverlay> {
     ];
   }
 
+  Widget _circleIconButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.black.withValues(alpha: 0.45),
+      ),
+      child: IconButton(
+        padding: const EdgeInsets.all(8),
+        constraints: const BoxConstraints(),
+        icon: Icon(icon, color: Colors.white, size: 22),
+        tooltip: tooltip,
+        onPressed: () {
+          _userInteracted();
+          onPressed();
+        },
+      ),
+    );
+  }
+
+  IconData _volumeIcon() {
+    final v = _volumeOpen ? _sliderVolume : widget.volume;
+    if (v <= 0) return Icons.volume_off;
+    if (v < 50) return Icons.volume_down;
+    return Icons.volume_up;
+  }
+
   @override
   void initState() {
     super.initState();
+    _sliderVolume = widget.volume;
     _subscribeToPlayer();
     widget.remoteListenable?.addListener(_onRemoteChanged);
     _scheduleHide();
@@ -226,6 +281,7 @@ class PlayerControlsOverlayState extends State<PlayerControlsOverlay> {
       oldWidget.remoteListenable?.removeListener(_onRemoteChanged);
       widget.remoteListenable?.addListener(_onRemoteChanged);
     }
+    if (!_volumeDragging) _sliderVolume = widget.volume;
   }
 
   /// Other participant's position extrapolated to now (they may be
@@ -895,12 +951,34 @@ class PlayerControlsOverlayState extends State<PlayerControlsOverlay> {
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                             child: Align(
                               alignment: Alignment.centerLeft,
-                              child: Text(
-                                '${_fmt(Duration(milliseconds: (_sliderValue * 1000).round()))} / ${_fmt(_duration)}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '${_fmt(Duration(milliseconds: (_sliderValue * 1000).round()))} / ${_fmt(_duration)}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  if (widget.remoteTimes != null)
+                                    for (final rt in widget.remoteTimes!)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          left: 10,
+                                        ),
+                                        child: Text(
+                                          '${rt.name.split(' ').first} ${_fmt(rt.position)}',
+                                          style: TextStyle(
+                                            color:
+                                                widget.remoteTimeColor ??
+                                                const Color(0xFF00C2D8),
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                ],
                               ),
                             ),
                           ),
@@ -1020,35 +1098,65 @@ class PlayerControlsOverlayState extends State<PlayerControlsOverlay> {
                     ),
                   ),
                 ),
-                if (widget.onToggleFullscreen != null)
-                  Positioned(
-                    right: 12,
-                    bottom: widget.compact ? 44 : 52,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.black.withValues(alpha: 0.45),
-                      ),
-                      child: IconButton(
-                        padding: const EdgeInsets.all(8),
-                        constraints: const BoxConstraints(),
-                        icon: Icon(
-                          widget.isFullscreen
+                Positioned(
+                  right: 12,
+                  bottom: widget.compact ? 44 : 52,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.showVolume) ...[
+                        if (_volumeOpen)
+                          Container(
+                            width: 120,
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Slider(
+                              value: _sliderVolume.clamp(0.0, 100.0),
+                              min: 0,
+                              max: 100,
+                              activeColor: const Color(0xFF00C2D8),
+                              inactiveColor: Colors.white24,
+                              onChangeStart: (_) => _volumeDragging = true,
+                              onChangeEnd: (_) => _volumeDragging = false,
+                              onChanged: (v) {
+                                setState(() => _sliderVolume = v);
+                                widget.onVolumeChanged?.call(v);
+                              },
+                            ),
+                          ),
+                        _circleIconButton(
+                          icon: _volumeIcon(),
+                          tooltip: 'Volumen',
+                          onPressed: () =>
+                              setState(() => _volumeOpen = !_volumeOpen),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      if (widget.onSyncNow != null) ...[
+                        _circleIconButton(
+                          icon: Icons.sync_alt,
+                          tooltip: 'Sincronizar',
+                          onPressed: widget.onSyncNow!,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      if (widget.onToggleFullscreen != null)
+                        _circleIconButton(
+                          icon: widget.isFullscreen
                               ? Icons.fullscreen_exit
                               : Icons.fullscreen,
-                          color: Colors.white,
-                          size: 22,
+                          tooltip: widget.isFullscreen
+                              ? 'Salir de pantalla completa'
+                              : 'Pantalla completa',
+                          onPressed: widget.onToggleFullscreen!,
                         ),
-                        tooltip: widget.isFullscreen
-                            ? 'Salir de pantalla completa'
-                            : 'Pantalla completa',
-                        onPressed: () {
-                          _userInteracted();
-                          widget.onToggleFullscreen!();
-                        },
-                      ),
-                    ),
+                    ],
                   ),
+                ),
               ],
               // Gamepad hint, tucked in the corner so it never blocks the
               // center of the screen.

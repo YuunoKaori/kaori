@@ -20,6 +20,7 @@ class FocusableCard extends StatefulWidget {
     this.focusable = true,
     this.onFocusChanged,
     this.chamfer = 0,
+    this.autofocus = false,
   });
 
   final Widget child;
@@ -45,6 +46,10 @@ class FocusableCard extends StatefulWidget {
   /// corners (game-menu panels) and the focus ring follows the chamfer
   /// instead of a rectangle.
   final double chamfer;
+
+  /// Grab focus as soon as the card is mounted (TV entry points: first
+  /// profile, primary actions) so the D-pad works from the first press.
+  final bool autofocus;
 
   @override
   State<FocusableCard> createState() => _FocusableCardState();
@@ -121,6 +126,7 @@ class _FocusableCardState extends State<FocusableCard> {
       cursor: SystemMouseCursors.click,
       child: Focus(
         focusNode: _node,
+        autofocus: widget.autofocus,
         canRequestFocus:
             widget.focusable &&
             (widget.onTap != null || widget.onLongPress != null),

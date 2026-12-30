@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'package:aniku/core/account/account_service.dart';
 import 'package:aniku/core/account/profile_service.dart';
+import 'package:aniku/shared/widgets/focusable_card.dart';
 import 'package:aniku/features/auth/presentation/widgets/sign_in_view.dart';
 import 'package:aniku/shared/widgets/kaori_icon.dart';
 
@@ -586,7 +587,8 @@ class _ProfilePickerPageState extends State<ProfilePickerPage> {
                       for (final p in profiles)
                         SizedBox(
                           width: 128,
-                          child: InkWell(
+                          child: FocusableCard(
+                            autofocus: profiles.indexOf(p) == 0,
                             onTap: () => unawaited(_openProfile(p)),
                             borderRadius: BorderRadius.circular(8),
                             child: Column(
@@ -652,7 +654,7 @@ class _ProfilePickerPageState extends State<ProfilePickerPage> {
                       if (profiles.length < ProfileService.maxProfiles)
                         SizedBox(
                           width: 128,
-                          child: InkWell(
+                          child: FocusableCard(
                             onTap: () => unawaited(_addProfile()),
                             borderRadius: BorderRadius.circular(8),
                             child: Column(

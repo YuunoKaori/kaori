@@ -1770,6 +1770,23 @@ class SyncRoomController extends ChangeNotifier {
     }
   }
 
+  /// Ends the voice/video call WITHOUT leaving the room: mic and
+  /// camera go off locally, peer connections stop, and (by default)
+  /// the hangup is broadcast so the other side ends its call too.
+  Future<void> hangUpCall({bool notifyPeers = true}) async {
+    if (micOn) await setMic(false);
+    if (camOn) await setCam(false);
+    if (notifyPeers) {
+      unawaited(sendSync('call-hangup', positionMs: 0, playing: false));
+    }
+    await call.stopAll();
+    callReady = false;
+    callAccepted = false;
+    outgoingRing = false;
+    incomingCall = null;
+    notifyListeners();
+  }
+
   Future<void> leave({bool keepCodeForRejoin = false}) async {
     _wantRoom = false;
     _hostElectionTimer?.cancel();

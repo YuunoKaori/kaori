@@ -430,6 +430,16 @@ Plan cuando se implemente: botón “Ver juntos” en el reproductor → crear/u
 - **Fondos nuevos** (todas las plataformas): patrones Sakura (petalos), Estrellas y Burbujas ademas de Neon suave y Cuadricula SAO, combinables con los colores A/B existentes.
 - Setup de la release v0.3.0 reemplazado por el bootstrapper pulido (75 MB); solo se compilo Windows en esta ronda.
 
+## 39. TV/foco + volumen y tiempos en sala + colgar/dejar sala + Doramas documentado; 0.3.1 preparada SIN publicar (2026-12-30)
+
+- **Foco D-pad/TV**: anillo de foco visible en todos los botones del tema (borde primario 2px al enfocar), `FocusableCard` con `autofocus`, perfiles del selector como tarjetas enfocables con autofocus en el primero, y autofocus en los CTA de la bienvenida. La prueba con control real en Android TV queda para cuando haya una TV a mano.
+- **Volumen en el reproductor** (todas las plataformas excepto Android TV, heuristica por tamano de pantalla): boton + slider junto a pantalla completa, orden final **[Volumen] [Sincronizar] [Pantalla completa]** abajo a la derecha. El anfitron difunde su volumen a la sala (throttle 200ms) y los invitados lo aplican solo si viene del anfitrion actual.
+- **Tiempos de los demas en sala**: el anfitrion ve, junto a su propio tiempo, el tiempo exacto (proyectado) de cada participante con el color de la barra de progreso.
+- **Escape en Windows**: actua como Atras (sale del reproductor) en vez de salir solo de pantalla completa. **Enter en Windows** ya no pausa: solo activa el control enfocado (el lapiz abre el chat flotante sin pausar); Espacio es el unico que pausa/reanuda.
+- **Tocar la camara de la otra persona**: abre menu con **Colgar videollamada** y **Dejar la sala**; cada opcion pregunta "¿Seguro...?" antes de ejecutarse. Colgar apaga microfono/camara, cierra la llamada y avisa a la sala (`call-hangup`); dejar la sala sale de ella por completo.
+- **Doramas**: no implementado por decision del usuario; investigacion y plan en `docs/DORAMAS.md` (enlazado desde el README). Conclusion: Doramasia no trae URLs directas; hay resolucion de servidores (primeload con reto, streamtape con token JS, m1xdrop empaquetado) reutilizando la captura WebView existente.
+- **Version 0.3.1 preparada pero NO publicada**: bump en `pubspec.yaml` (0.3.1+5), `AppConfig.appVersion`, `DisplayVersion` del instalador y nombres de archivo en `build_release.ps1`/web. El setup 0.3.1 local (81,5 MB) quedo verificado en silencioso; la release en GitHub se crea cuando el usuario verifique y de el OK. Solo se compilo Windows.
+
 ## 38. Anuncios fuera en todas partes + trailer Windows por pagina hospedada + ficha sin columna duplicada (2026-12-30)
 
 - **Anuncios desactivados por defecto en todas las plataformas** (decision del usuario): `SettingsRepository.adsFeatureEnabled = false` manda — `getAdBanner/getAdInterstitial` devuelven false y el notificador nace en false; la seccion Anuncios en Ajustes muestra "Proximamente" con el interruptor atenuado. Las rejillas ya no reservan huecos (compuerta `kaoriAdsEnabled` en Inicio/Catalogo). Se verifico en vivo: rejilla continua sin tile negro.

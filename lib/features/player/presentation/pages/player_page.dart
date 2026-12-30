@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
@@ -2750,6 +2751,24 @@ class _PlayerPageState extends State<PlayerPage> {
           break; // no auto-pause (manual Esperar flow instead)
         case 'seek':
           break; // no auto-seek (manual Sincronizar/Esperar instead)
+        case 'call-hangup':
+          // The other person hung up the call: end mine too (mic/cam
+          // off, no re-broadcast).
+          await _syncRoom?.hangUpCall(notifyPeers: false);
+        case 'volume':
+          // Host volume order: only the current host may drive it.
+          final roomV = _syncRoom;
+          final senderV = event['senderId'] as String?;
+          final hostV = roomV?.hostParticipant?.id;
+          final vol = (event['volume'] as num?)?.toDouble();
+          if (roomV != null &&
+              vol != null &&
+              senderV != null &&
+              senderV == hostV &&
+              senderV != roomV.localUserId) {
+            _volume = vol.clamp(0.0, 100.0);
+            await player.setVolume(_volume);
+          }
         default: // 'state' heartbeat: no auto play/pause/seek.
           break;
       }
@@ -2779,6 +2798,25 @@ class _PlayerPageState extends State<PlayerPage> {
       await player.pause();
     }
     if (mounted) setState(() {});
+  }
+
+  /// Other participants' projected times for the host's overlay
+  /// (name + exact position, painted next to the host's own time).
+  List<({String name, Duration position, bool playing})>? _remoteTimesList() {
+    final room = _syncRoom;
+    if (room == null || !room.joined) return null;
+    final list = <({String name, Duration position, bool playing})>[];
+    for (final p in room.participants) {
+      if (p.id == room.localUserId) continue;
+      final ms = room.projectedPositionMsFor(p.id);
+      if (ms == null) continue;
+      list.add((
+        name: room.nameFor(p.id),
+        position: Duration(milliseconds: ms),
+        playing: room.stateFor(p.id)?.playing ?? false,
+      ));
+    }
+    return list.isEmpty ? null : list;
   }
 
   /// "Sincronizar" button: EVERYONE pauses at the presser's current
@@ -3376,11 +3414,35 @@ class _PlayerPageState extends State<PlayerPage> {
     unawaited(_seekBy(offset));
   }
 
+  double _volume = 100;
+  Timer? _volumeBroadcastTimer;
+
+  Future<void> _setVolumeFromUi(double v) async {
+    final p = _player;
+    if (p == null) return;
+    _volume = v.clamp(0.0, 100.0);
+    await p.setVolume(_volume);
+    final room = _syncRoom;
+    // The host drives everyone's volume in the room (throttled).
+    if (room != null && room.joined && room.isHost) {
+      _volumeBroadcastTimer?.cancel();
+      _volumeBroadcastTimer = Timer(const Duration(milliseconds: 200), () {
+        unawaited(
+          room.sendSync(
+            'volume',
+            positionMs: 0,
+            playing: false,
+            extra: {'volume': _volume},
+          ),
+        );
+      });
+    }
+  }
+
   Future<void> _changeVolume(double delta) async {
     final p = _player;
     if (p == null) return;
-    final v = (p.state.volume + delta).clamp(0.0, 100.0);
-    await p.setVolume(v);
+    await _setVolumeFromUi((p.state.volume + delta).clamp(0.0, 100.0));
   }
 
   void _onVolumeShortcut(double delta) {
@@ -3463,6 +3525,12 @@ class _PlayerPageState extends State<PlayerPage> {
 
   void _onEscShortcut() {
     if (!_isDesktop) return;
+    // Windows: Esc acts as Back (leaves the player) instead of just
+    // exiting fullscreen. Other desktops keep Esc = fullscreen toggle.
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      Navigator.of(context).maybePop();
+      return;
+    }
     _toggleFullscreen();
   }
 
@@ -3520,6 +3588,7 @@ class _PlayerPageState extends State<PlayerPage> {
     _syncPlayingSub?.cancel();
     _syncPositionSub?.cancel();
     _syncHeartbeat?.cancel();
+    _volumeBroadcastTimer?.cancel();
     _syncWatchdog?.cancel();
     _controlLockTimer?.cancel();
     _syncSeekDebounce?.cancel();
@@ -3592,6 +3661,12 @@ class _PlayerPageState extends State<PlayerPage> {
       });
     }
     _lastOverlayAlertLabel = alertLabel;
+    // Android TV heuristic: large landscape Android screens hide the
+    // volume cluster (TVs use their own receiver volume).
+    final isTv =
+        defaultTargetPlatform == TargetPlatform.android &&
+        MediaQuery.sizeOf(context).shortestSide >= 600 &&
+        MediaQuery.sizeOf(context).width >= 1280;
     final surface = _player!.buildSurface(
       fit: _videoFit,
       controls: (context) => PlayerControlsOverlay(
@@ -3614,6 +3689,14 @@ class _PlayerPageState extends State<PlayerPage> {
         onOpenSyncRoom: _openSyncRoomPanel,
         onToggleFullscreen: _togglePlayerFullscreen,
         isFullscreen: _isDesktop ? _fullscreen : _mobileFullscreen,
+        onSyncNow: inRoom ? _forceSyncToRemote : null,
+        showVolume: !isTv,
+        volume: _player!.state.volume,
+        onVolumeChanged: (v) => unawaited(_setVolumeFromUi(v)),
+        remoteTimes: inRoom && isHost ? _remoteTimesList() : null,
+        remoteTimeColor: inRoom
+            ? (isHost ? _hostBarColor : _guestBarColor)
+            : null,
         onToggleSideCams: inRoom ? _toggleSideCams : null,
         sideCamsActive: _sideCams,
         compact: compact,
@@ -3691,7 +3774,10 @@ class _PlayerPageState extends State<PlayerPage> {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.space): _onPlayPauseShortcut,
-        const SingleActivator(LogicalKeyboardKey.enter): _onPlayPauseShortcut,
+        // Windows: Enter activates the focused control only (e.g. the
+        // floating pencil opens chat) — Space alone toggles playback.
+        if (defaultTargetPlatform != TargetPlatform.windows)
+          const SingleActivator(LogicalKeyboardKey.enter): _onPlayPauseShortcut,
         // Game controller: A toggles playback (also when a control has
         // focus â€” the overlay hints it), B leaves the player.
         const SingleActivator(LogicalKeyboardKey.gameButtonA):

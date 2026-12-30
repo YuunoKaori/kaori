@@ -244,6 +244,98 @@ class _FloatingRoomLayerState extends State<FloatingRoomLayer> {
     }
   }
 
+  /// Tap on the other person's camera: offer to hang up the call,
+  /// then ask for confirmation before ending it (mic + camera off).
+  void _onRemoteCamTap() {
+    _poke();
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.call_end, color: Colors.redAccent),
+              title: const Text('Colgar videollamada'),
+              onTap: () {
+                Navigator.pop(context);
+                _confirmHangUp();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.exit_to_app, color: Colors.redAccent),
+              title: const Text('Dejar la sala'),
+              onTap: () {
+                Navigator.pop(context);
+                _confirmLeaveRoom();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.close),
+              title: const Text('Cancelar'),
+              onTap: () => Navigator.pop(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmHangUp() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Colgar la videollamada'),
+        content: const Text(
+          '¿Seguro que quieres colgar? Tu cámara y micrófono se apagarán.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Sí, colgar'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await _room.hangUpCall();
+  }
+
+  Future<void> _confirmLeaveRoom() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Dejar la sala'),
+        content: const Text(
+          '¿Seguro que quieres dejar la sala? Saldrás de la sala y '
+          'dejarás de ver el episodio con tus amigos.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Sí, salir'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await _room.leave();
+  }
+
   void _openChatDialog() {
     _poke();
     final ctx = widget.navigatorKey.currentContext;
@@ -452,6 +544,7 @@ class _FloatingRoomLayerState extends State<FloatingRoomLayer> {
                     height: camH,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
+                      onTap: _onRemoteCamTap,
                       onPanStart: (_) => _poke(),
                       onPanUpdate: (d) {
                         _poke();
