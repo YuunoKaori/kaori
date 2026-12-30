@@ -451,6 +451,13 @@ Plan cuando se implemente: botón “Ver juntos” en el reproductor → crear/u
 - **Autofocus limitado a Android TV**: el foco inicial (primer perfil, CTA de bienvenida) solo se pide en pantallas TV (>=1280px de ancho); en Windows el foco aparece con el hover del raton (las tarjetas ya lo hacen) sin arrancar enfocado.
 - Enter en Windows ya no pausa (solo Espacio); el lapiz de los flotantes abre el chat sin pausar. Tocar la camara remota abre el menu Colgar/Dejar la sala, cada uno con su confirmacion ("¿Seguro que quieres colgar/salir?").
 
+## 42. Fondos animados + publicacion 0.3.1 (2026-12-30)
+
+- **Sakura animada**: petalos cayendo con viento (deriva + balanceo + giro) en varias tonalidades rosa. **Estrellas animadas**: parpadeo independiente por estrella con destello en cruz en las brillantes. Solo esos dos patrones se mueven; Neón/Cuadrícula/Burbujas siguen estáticos.
+- **Opcion "Animaciones de fondo"** en Ajustes → Fondo decorativo (activa por defecto): al apagarla todo el fondo queda estático al instante (el ticker se detiene y se repinta en t=0).
+- **Sakura es el fondo por defecto** de la 0.3.1 para instalaciones nuevas (sin preferencia guardada); la bienvenida ya no fuerza las animaciones a off.
+- **Release v0.3.1 publicada** en GitHub con APK build 3003 y setup del bootstrapper propio (81,5 MB), tras OK del usuario.
+
 ## 38. Anuncios fuera en todas partes + trailer Windows por pagina hospedada + ficha sin columna duplicada (2026-12-30)
 
 - **Anuncios desactivados por defecto en todas las plataformas** (decision del usuario): `SettingsRepository.adsFeatureEnabled = false` manda — `getAdBanner/getAdInterstitial` devuelven false y el notificador nace en false; la seccion Anuncios en Ajustes muestra "Proximamente" con el interruptor atenuado. Las rejillas ya no reservan huecos (compuerta `kaoriAdsEnabled` en Inicio/Catalogo). Se verifico en vivo: rejilla continua sin tile negro.
