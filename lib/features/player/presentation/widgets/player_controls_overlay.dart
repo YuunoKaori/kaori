@@ -172,9 +172,13 @@ class PlayerControlsOverlay extends StatefulWidget {
   final double volume;
   final ValueChanged<double>? onVolumeChanged;
 
-  /// Other participants' projected times (host view), shown next to
-  /// my own time in [remoteTimeColor] (the progress-bar color).
-  final List<({String name, Duration position, bool playing})>? remoteTimes;
+  /// Other participants' last sync snapshots (host view): the overlay
+  /// extrapolates each position to "now" on every tick so the times
+  /// move in real time between sync broadcasts.
+  final List<
+    ({String name, int positionMs, bool playing, DateTime receivedAt})
+  >?
+  remoteTimes;
   final Color? remoteTimeColor;
 
   @override
@@ -550,6 +554,20 @@ class PlayerControlsOverlayState extends State<PlayerControlsOverlay> {
   /// drag, ...) so the overlay stays up while the user is using it.
   void _userInteracted() {
     if (_visible) _scheduleHide();
+  }
+
+  /// Extrapolates a remote participant's last sync snapshot to now
+  /// (advances while they play) so their time moves in real time
+  /// between room heartbeats instead of jumping every few seconds.
+  Duration _projectRemote(
+    ({String name, int positionMs, bool playing, DateTime receivedAt}) rt,
+  ) {
+    var ms = rt.positionMs;
+    if (rt.playing) {
+      ms += DateTime.now().difference(rt.receivedAt).inMilliseconds;
+    }
+    if (ms < 0) ms = 0;
+    return Duration(milliseconds: ms);
   }
 
   String _fmt(Duration d) {
@@ -968,7 +986,7 @@ class PlayerControlsOverlayState extends State<PlayerControlsOverlay> {
                                           left: 10,
                                         ),
                                         child: Text(
-                                          '${rt.name.split(' ').first} ${_fmt(rt.position)}',
+                                          '${rt.name.split(' ').first} ${_fmt(_projectRemote(rt))}',
                                           style: TextStyle(
                                             color:
                                                 widget.remoteTimeColor ??

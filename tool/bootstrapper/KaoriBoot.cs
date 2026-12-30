@@ -454,6 +454,13 @@ namespace KaoriBoot
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(255, 13, 17, 26);
             Font = new Font("Segoe UI", 9f);
+            try
+            {
+                Icon assoc = Icon.ExtractAssociatedIcon(
+                    Assembly.GetExecutingAssembly().Location);
+                if (assoc != null) Icon = assoc;
+            }
+            catch (Exception) { }
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.DoubleBuffer, true);
             try
             {

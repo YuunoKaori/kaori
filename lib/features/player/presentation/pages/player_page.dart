@@ -2800,20 +2800,24 @@ class _PlayerPageState extends State<PlayerPage> {
     if (mounted) setState(() {});
   }
 
-  /// Other participants' projected times for the host's overlay
-  /// (name + exact position, painted next to the host's own time).
-  List<({String name, Duration position, bool playing})>? _remoteTimesList() {
+  /// Other participants' latest sync snapshots for the host's
+  /// overlay; the overlay extrapolates them to "now" every tick so
+  /// the times move in real time between room heartbeats.
+  List<({String name, int positionMs, bool playing, DateTime receivedAt})>?
+  _remoteTimesList() {
     final room = _syncRoom;
     if (room == null || !room.joined) return null;
-    final list = <({String name, Duration position, bool playing})>[];
+    final list =
+        <({String name, int positionMs, bool playing, DateTime receivedAt})>[];
     for (final p in room.participants) {
       if (p.id == room.localUserId) continue;
-      final ms = room.projectedPositionMsFor(p.id);
-      if (ms == null) continue;
+      final st = room.stateFor(p.id);
+      if (st == null) continue;
       list.add((
         name: room.nameFor(p.id),
-        position: Duration(milliseconds: ms),
-        playing: room.stateFor(p.id)?.playing ?? false,
+        positionMs: st.positionMs,
+        playing: st.playing,
+        receivedAt: st.receivedAt,
       ));
     }
     return list.isEmpty ? null : list;

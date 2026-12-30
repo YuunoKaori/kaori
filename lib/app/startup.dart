@@ -525,7 +525,7 @@ class _PreferencesStepState extends State<_PreferencesStep> {
                 ),
                 const SizedBox(height: 28),
                 FilledButton(
-                  autofocus: true,
+                  autofocus: MediaQuery.sizeOf(context).width >= 1280,
                   onPressed: _saving ? null : _save,
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -720,7 +720,7 @@ class _TipsStep extends StatelessWidget {
                 ],
                 const SizedBox(height: 24),
                 FilledButton(
-                  autofocus: true,
+                  autofocus: MediaQuery.sizeOf(context).width >= 1280,
                   onPressed: onContinue,
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),

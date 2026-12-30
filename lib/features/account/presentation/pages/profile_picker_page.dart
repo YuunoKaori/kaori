@@ -588,7 +588,9 @@ class _ProfilePickerPageState extends State<ProfilePickerPage> {
                         SizedBox(
                           width: 128,
                           child: FocusableCard(
-                            autofocus: profiles.indexOf(p) == 0,
+                            autofocus:
+                                profiles.indexOf(p) == 0 &&
+                                MediaQuery.sizeOf(context).width >= 1280,
                             onTap: () => unawaited(_openProfile(p)),
                             borderRadius: BorderRadius.circular(8),
                             child: Column(

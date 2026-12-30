@@ -440,6 +440,17 @@ Plan cuando se implemente: botón “Ver juntos” en el reproductor → crear/u
 - **Doramas**: no implementado por decision del usuario; investigacion y plan en `docs/DORAMAS.md` (enlazado desde el README). Conclusion: Doramasia no trae URLs directas; hay resolucion de servidores (primeload con reto, streamtape con token JS, m1xdrop empaquetado) reutilizando la captura WebView existente.
 - **Version 0.3.1 preparada pero NO publicada**: bump en `pubspec.yaml` (0.3.1+5), `AppConfig.appVersion`, `DisplayVersion` del instalador y nombres de archivo en `build_release.ps1`/web. El setup 0.3.1 local (81,5 MB) quedo verificado en silencioso; la release en GitHub se crea cuando el usuario verifique y de el OK. Solo se compilo Windows.
 
+## 40. Tiempos de sala en tiempo real + publicacion 0.3.1 (2026-12-30)
+
+- **Tiempos remotos en vivo**: el overlay ya no muestra la posicion congelada del ultimo heartbeat (cada ~5s); recibe los snapshots de la sala (`positionMs/playing/receivedAt`) y los extrapola a "ahora" en cada tick de su stream de posicion (como ya hacia con el marcador del otro en la barra), asi el anfitrion ve el segundo exacto de los demas moverse en tiempo real, junto a su propio tiempo y con el color de su barra.
+- Publicacion de la **0.3.1** en GitHub (release con APK build 3003 + setup del bootstrapper propio), tras OK del usuario.
+
+## 41. Icono del instalador + autofocus solo TV (2026-12-30)
+
+- **Icono en la barra de tareas**: el bootstrapper compilaba sin icono incrustado y Windows mostraba el generico. Ahora ambos csc llevan `/win32icon:windows\runner\resources\app_icon.ico` y la ventana toma `Icon.ExtractAssociatedIcon` al abrir. Verificado en captura: el boton de la barra usa el icono de la app.
+- **Autofocus limitado a Android TV**: el foco inicial (primer perfil, CTA de bienvenida) solo se pide en pantallas TV (>=1280px de ancho); en Windows el foco aparece con el hover del raton (las tarjetas ya lo hacen) sin arrancar enfocado.
+- Enter en Windows ya no pausa (solo Espacio); el lapiz de los flotantes abre el chat sin pausar. Tocar la camara remota abre el menu Colgar/Dejar la sala, cada uno con su confirmacion ("¿Seguro que quieres colgar/salir?").
+
 ## 38. Anuncios fuera en todas partes + trailer Windows por pagina hospedada + ficha sin columna duplicada (2026-12-30)
 
 - **Anuncios desactivados por defecto en todas las plataformas** (decision del usuario): `SettingsRepository.adsFeatureEnabled = false` manda — `getAdBanner/getAdInterstitial` devuelven false y el notificador nace en false; la seccion Anuncios en Ajustes muestra "Proximamente" con el interruptor atenuado. Las rejillas ya no reservan huecos (compuerta `kaoriAdsEnabled` en Inicio/Catalogo). Se verifico en vivo: rejilla continua sin tile negro.
