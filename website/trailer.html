@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin:0; padding:0; background:#000; height:100%; overflow:hidden; }
+  #player { position:absolute; inset:0; }
+  #player iframe { width:100%; height:100%; border:0; display:block; }
+</style>
+</head>
+<body>
+<div id="player"></div>
+<script>
+(function () {
+  var id = new URLSearchParams(location.search).get('id') || '';
+  if (!/^[A-Za-z0-9_-]{6,20}$/.test(id)) {
+    document.title = 'KAORI_TRAILER_BADID';
+    return;
+  }
+  function notify(state) {
+    document.title = state;
+    try {
+      if (window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
+        window.flutter_inappwebview.callHandler('kaoriTrailer', state);
+      }
+    } catch (e) {}
+  }
+  window.onYouTubeIframeAPIReady = function () {
+    new YT.Player('player', {
+      width: '100%',
+      height: '100%',
+      videoId: id,
+      playerVars: {
+        autoplay: 1,
+        playsinline: 1,
+        rel: 0,
+        loop: 1,
+        playlist: id,
+        origin: location.origin,
+        enablejsapi: 1
+      },
+      events: {
+        onReady: function () { notify('ready'); },
+        onError: function (e) { notify('error:' + (e && e.data)); }
+      }
+    });
+  };
+  var tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+  // If the API never answers, let the app fall back after a while.
+  setTimeout(function () {
+    if (document.title !== 'ready') notify('error:timeout');
+  }, 12000);
+})();
+</script>
+</body>
+</html>
