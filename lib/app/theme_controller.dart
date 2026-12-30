@@ -62,10 +62,10 @@ class ThemeController extends ChangeNotifier {
 
   Color _accent = defaultAccent;
   AppThemeMode _themeMode = AppThemeMode.system;
-  // Legacy flag: the background is now static (painted once, no ticker).
-  // Kept only so saved preferences from older versions still parse.
-  bool _bgAnimations = false;
-  BgPattern _bgPattern = BgPattern.waves;
+  // Background motion (only the sakura/stars patterns animate).
+  // ON by default; the Ajustes toggle can turn it off.
+  bool _bgAnimations = true;
+  BgPattern _bgPattern = BgPattern.sakura;
   Color _bgColorA = const Color(0xFF00C2D8);
   Color _bgColorB = const Color(0xFFFF5DA2);
 
@@ -89,9 +89,9 @@ class ThemeController extends ChangeNotifier {
     _themeMode =
         AppThemeMode.values.asNameMap()[prefs.getString(_kThemeMode)] ??
         AppThemeMode.system;
-    _bgAnimations = prefs.getBool(_kBgAnimations) ?? false;
+    _bgAnimations = prefs.getBool(_kBgAnimations) ?? true;
     final pattern = prefs.getString(_kBgPattern);
-    _bgPattern = BgPattern.values.asNameMap()[pattern] ?? BgPattern.waves;
+    _bgPattern = BgPattern.values.asNameMap()[pattern] ?? BgPattern.sakura;
     _bgColorA = _readColor(prefs.getString(_kBgColorA), _bgColorA);
     _bgColorB = _readColor(prefs.getString(_kBgColorB), _bgColorB);
     notifyListeners();

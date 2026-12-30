@@ -1417,6 +1417,18 @@ class _SettingsPageState extends State<SettingsPage> {
             onChanged: c.setBgPattern,
           ),
         ),
+        _SettingsRow(
+          icon: KaoriIconKind.sparkle,
+          title: 'Animaciones de fondo',
+          subtitle: 'Solo en Sakura y Estrellas',
+          trailing: _ChamferSwitch(
+            value: c.bgAnimations,
+            onChanged: (v) {
+              setState(() {});
+              c.setBgAnimations(v);
+            },
+          ),
+        ),
         const _SettingsRow(
           icon: KaoriIconKind.palette,
           title: 'Colores del fondo',

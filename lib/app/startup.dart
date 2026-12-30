@@ -11,7 +11,7 @@ import 'package:aniku/shared/kaori_tips.dart';
 import 'package:aniku/shared/widgets/animated_background.dart';
 import 'package:aniku/shared/widgets/kaori_icon.dart';
 
-import 'theme_controller.dart';
+
 
 /// Branded splash shown while the account finishes restoring (session restore,
 /// token refresh) so the user never stares at a black/blank screen.
@@ -351,8 +351,6 @@ class _PreferencesStepState extends State<_PreferencesStep> {
 
   Future<void> _save() async {
     setState(() => _saving = true);
-    // The background is static now; keep the legacy flag off for good.
-    await ThemeController.instance.setBgAnimations(false);
     await SettingsRepository().setAspectRatio(_aspectRatio);
     await SettingsRepository().setPreferredLanguage(_language);
     await SettingsRepository().setPreferredServer(_server);

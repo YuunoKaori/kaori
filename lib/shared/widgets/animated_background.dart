@@ -4,38 +4,82 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme_controller.dart';
 
-/// Static decorated background painted BEHIND the Navigator on every route.
+/// Decorated background painted BEHIND the Navigator on every route.
 ///
-/// The old animated waves/rain ticker repainted the whole screen at 60fps
-/// for the entire session — a constant battery/GPU cost that also janked
-/// scrolling. This replacement is painted ONCE (no AnimationController):
-/// a deep-navy gradient with two very soft radial glows, a faint SAO grid
-/// and sparse sparkle dots. [BgPattern] now picks the static style:
+/// Deep-navy gradient with two very soft radial glows, a faint SAO grid
+/// and sparse sparkle dots. [BgPattern] picks the style:
 /// - [BgPattern.waves] → "Neón suave" (glows + diagonal speed lines)
 /// - [BgPattern.rain] → "Cuadrícula SAO" (grid + glows)
-class SamaBackground extends StatelessWidget {
+/// - [BgPattern.sakura] → falling petals with wind (animated)
+/// - [BgPattern.stars] → twinkling starfield (animated)
+/// - [BgPattern.bubbles] → hollow bubbles (static)
+/// Animation only runs for sakura/stars and only while the
+/// background-animations setting is on; everything else is painted
+/// once (no per-frame cost while scrolling).
+class SamaBackground extends StatefulWidget {
   const SamaBackground({super.key});
+
+  @override
+  State<SamaBackground> createState() => _SamaBackgroundState();
+}
+
+class _SamaBackgroundState extends State<SamaBackground>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anim;
+
+  @override
+  void initState() {
+    super.initState();
+    _anim = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    );
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = ThemeController.instance;
     final scheme = Theme.of(context).colorScheme;
     final isLight = Theme.of(context).brightness == Brightness.light;
-    return CustomPaint(
+    // Only sakura and stars move; every other pattern stays static
+    // even when animations are enabled.
+    final animate =
+        c.bgAnimations &&
+        (c.bgPattern == BgPattern.sakura || c.bgPattern == BgPattern.stars);
+    if (animate && !_anim.isAnimating) {
+      _anim.repeat();
+    } else if (!animate && _anim.isAnimating) {
+      _anim
+        ..stop()
+        ..value = 0;
+    }
+    Widget paint(double t) => CustomPaint(
       painter: _SamaBackgroundPainter(
         pattern: c.bgPattern,
         colorA: c.bgColorA,
         colorB: c.bgColorB,
         base: isLight ? scheme.surface : const Color(0xFF070B1A),
         isLight: isLight,
+        t: t,
       ),
       size: Size.infinite,
+    );
+    if (!animate) return paint(0);
+    return AnimatedBuilder(
+      animation: _anim,
+      builder: (_, _) => paint(_anim.value),
     );
   }
 }
 
-/// Backwards-compatible name: every existing import keeps working, but the
-/// widget is no longer animated.
+/// Backwards-compatible name: every existing import keeps working.
+/// (Sakura/stars animate when the background-animations setting is on.)
 typedef AnimatedBackground = SamaBackground;
 
 class _SamaBackgroundPainter extends CustomPainter {
@@ -45,12 +89,16 @@ class _SamaBackgroundPainter extends CustomPainter {
   final Color base;
   final bool isLight;
 
+  /// Animation phase 0..1 (sakura/stars only; 0 = static snapshot).
+  final double t;
+
   _SamaBackgroundPainter({
     required this.pattern,
     required this.colorA,
     required this.colorB,
     required this.base,
     required this.isLight,
+    this.t = 0,
   });
 
   @override
@@ -97,10 +145,10 @@ class _SamaBackgroundPainter extends CustomPainter {
         _paintGrid(canvas, size);
         break;
       case BgPattern.sakura:
-        _paintSakura(canvas, size);
+        _paintSakura(canvas, size, t);
         break;
       case BgPattern.stars:
-        _paintStars(canvas, size);
+        _paintStars(canvas, size, t);
         break;
       case BgPattern.bubbles:
         _paintBubbles(canvas, size);
@@ -165,21 +213,40 @@ class _SamaBackgroundPainter extends CustomPainter {
     }
   }
 
-  /// Soft drifting sakura petals (static layout, painted once).
-  void _paintSakura(Canvas canvas, Size size) {
+  /// Sakura petals falling gently with wind sway, in varied pink
+  /// shades. [t] is the 0..1 animation phase (0 = static snapshot).
+  void _paintSakura(Canvas canvas, Size size, double t) {
     final rng = math.Random(777);
     final petal = Paint()..style = PaintingStyle.fill;
+    const shades = [
+      Color(0xFFFFB7C5),
+      Color(0xFFFF8FAB),
+      Color(0xFFFFC9D6),
+      Color(0xFFF783AC),
+    ];
+    final cycle = size.height + 40;
     for (var i = 0; i < 46; i++) {
-      final x = rng.nextDouble() * size.width;
-      final y = rng.nextDouble() * size.height;
+      final baseX = rng.nextDouble() * size.width;
+      final baseY = rng.nextDouble() * size.height;
       final r = 3.0 + rng.nextDouble() * 5.0;
-      final c = (i % 3 == 0 ? colorB : colorA).withValues(
-        alpha: isLight ? 0.22 : 0.30,
+      final fallLoops = 0.8 + rng.nextDouble() * 0.7;
+      final swayAmp = 8.0 + rng.nextDouble() * 18.0;
+      final swayFreq = 1.0 + rng.nextDouble() * 2.0;
+      final phase = rng.nextDouble() * 6.283;
+      final spin = rng.nextDouble() * 6.283;
+      final wind = 0.02 + rng.nextDouble() * 0.05;
+      petal.color = shades[i % shades.length].withValues(
+        alpha: isLight ? 0.35 : 0.55,
       );
-      petal.color = c;
+      final y = ((baseY + t * fallLoops * cycle) % cycle) - 20;
+      var x =
+          baseX +
+          math.sin(t * 6.283 * swayFreq + phase) * swayAmp +
+          t * wind * cycle * 0.35;
+      x = x % (size.width + 40) - 20;
       canvas.save();
       canvas.translate(x, y);
-      canvas.rotate(rng.nextDouble() * 3.14);
+      canvas.rotate(spin + t * 6.283 * (0.4 + swayFreq * 0.3));
       canvas.drawOval(
         Rect.fromCenter(center: Offset.zero, width: r * 1.7, height: r),
         petal,
@@ -188,8 +255,9 @@ class _SamaBackgroundPainter extends CustomPainter {
     }
   }
 
-  /// Dense starfield with a few brighter stars.
-  void _paintStars(Canvas canvas, Size size) {
+  /// Dense starfield whose stars twinkle in and out of brightness.
+  /// [t] is the 0..1 animation phase (0 = static snapshot).
+  void _paintStars(Canvas canvas, Size size, double t) {
     final rng = math.Random(2024);
     final paint = Paint()..style = PaintingStyle.fill;
     for (var i = 0; i < 150; i++) {
@@ -197,10 +265,29 @@ class _SamaBackgroundPainter extends CustomPainter {
       final y = rng.nextDouble() * size.height;
       final r = 0.7 + rng.nextDouble() * 1.9;
       final bright = rng.nextDouble() < 0.12;
-      paint.color = (bright ? colorA : Colors.white).withValues(
-        alpha: bright ? (isLight ? 0.5 : 0.85) : (isLight ? 0.22 : 0.45),
+      final twSpeed = 0.5 + rng.nextDouble() * 1.8;
+      final twPhase = rng.nextDouble() * 6.283;
+      final tw = (0.55 + 0.45 * math.sin(t * 6.283 * twSpeed + twPhase)).clamp(
+        0.12,
+        1.0,
       );
-      canvas.drawCircle(Offset(x, y), bright ? r * 1.5 : r, paint);
+      final baseAlpha = bright
+          ? (isLight ? 0.5 : 0.85)
+          : (isLight ? 0.22 : 0.45);
+      paint.color = (bright ? colorA : Colors.white).withValues(
+        alpha: baseAlpha * tw,
+      );
+      final rr = bright ? r * 1.5 : r;
+      canvas.drawCircle(Offset(x, y), rr, paint);
+      if (bright) {
+        // Sparkle cross that breathes with the twinkle.
+        final len = rr * (2.2 + 1.6 * tw);
+        final cross = Paint()
+          ..color = paint.color.withValues(alpha: baseAlpha * tw * 0.55)
+          ..strokeWidth = 1;
+        canvas.drawLine(Offset(x - len, y), Offset(x + len, y), cross);
+        canvas.drawLine(Offset(x, y - len), Offset(x, y + len), cross);
+      }
     }
   }
 
@@ -257,5 +344,6 @@ class _SamaBackgroundPainter extends CustomPainter {
       old.colorA != colorA ||
       old.colorB != colorB ||
       old.base != base ||
-      old.isLight != isLight;
+      old.isLight != isLight ||
+      old.t != t;
 }
