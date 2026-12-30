@@ -41,7 +41,12 @@
         enablejsapi: 1
       },
       events: {
-        onReady: function () { notify('ready'); },
+        onReady: function (e) {
+          // Muted autoplay is allowed everywhere; sound via the
+          // player's own volume control.
+          try { e.target.mute(); e.target.playVideo(); } catch (err) {}
+          notify('ready');
+        },
         onError: function (e) { notify('error:' + (e && e.data)); }
       }
     });
