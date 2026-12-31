@@ -25,6 +25,7 @@ class ThemeController extends ChangeNotifier {
   static const _kBgColorA = 'bg_color_a';
   static const _kBgColorB = 'bg_color_b';
   static const _kFocusSounds = 'focus_sounds';
+  static const _kFocusSoundStyle = 'focus_sound_style';
 
   /// Default accent: SAO cyan (the new interface identity).
   static const Color defaultAccent = Color(0xFF00C2D8);
@@ -76,6 +77,10 @@ class ThemeController extends ChangeNotifier {
 
   bool _focusSounds = true;
   bool get focusSounds => _focusSounds;
+
+  /// Focus-blip timbre: 0 Clásico, 1 Burbuja, 2 8-bit, 3 Ping suave.
+  int _focusSoundStyle = 0;
+  int get focusSoundStyle => _focusSoundStyle;
   BgPattern get bgPattern => _bgPattern;
   Color get bgColorA => _bgColorA;
   Color get bgColorB => _bgColorB;
@@ -95,6 +100,7 @@ class ThemeController extends ChangeNotifier {
         AppThemeMode.system;
     _bgAnimations = prefs.getBool(_kBgAnimations) ?? true;
     _focusSounds = prefs.getBool(_kFocusSounds) ?? true;
+    _focusSoundStyle = (prefs.getInt(_kFocusSoundStyle) ?? 0).clamp(0, 3);
     final pattern = prefs.getString(_kBgPattern);
     _bgPattern = BgPattern.values.asNameMap()[pattern] ?? BgPattern.sakura;
     _bgColorA = _readColor(prefs.getString(_kBgColorA), _bgColorA);
@@ -139,6 +145,13 @@ class ThemeController extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kFocusSounds, enabled);
+  }
+
+  Future<void> setFocusSoundStyle(int style) async {
+    _focusSoundStyle = style.clamp(0, 3);
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_kFocusSoundStyle, _focusSoundStyle);
   }
 
   Future<void> setBgPattern(BgPattern pattern) async {

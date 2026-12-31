@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../data/settings_repository.dart';
+import '../../../../app/focus_sound.dart';
 import '../../../../app/theme_controller.dart';
 import '../../../../app/window_title_bar.dart';
 import '../../../../core/account/account_service.dart';
@@ -491,7 +492,8 @@ class _SettingsPageState extends State<SettingsPage> {
       _SettingsRow(
         icon: KaoriIconKind.bell,
         title: 'Sonidos al navegar',
-        subtitle: 'Blips al mover el foco con el control o las teclas',
+        subtitle: 'Blips al mover el foco · toca la fila para elegir estilo',
+        onTap: () => _openSection('Personalización', _sectionPersonalizacion),
         trailing: _ChamferSwitch(
           value: ThemeController.instance.focusSounds,
           onChanged: (v) {
@@ -1501,6 +1503,30 @@ class _SettingsPageState extends State<SettingsPage> {
             onChanged: (v) {
               setState(() {});
               ThemeController.instance.setFocusSounds(v);
+            },
+          ),
+        ),
+        const _SettingsRow(
+          icon: KaoriIconKind.bell,
+          title: 'Estilo de sonido',
+          subtitle:
+              'Timbres para los blips de navegación (se escucha una muestra al elegir)',
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: _ChamferSegmented<int>(
+            value: c.focusSoundStyle,
+            options: const [
+              (0, 'Clásico'),
+              (1, 'Burbuja'),
+              (2, '8-bit'),
+              (3, 'Ping'),
+            ],
+            onChanged: (v) {
+              setState(() {});
+              c.setFocusSoundStyle(v);
+              // Preview only makes sense with sounds on.
+              if (c.focusSounds) unawaited(FocusSound.preview());
             },
           ),
         ),

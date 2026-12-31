@@ -15,6 +15,7 @@ import 'package:aniku/shared/widgets/anime_card.dart';
 import 'package:aniku/features/player/presentation/pages/offline_player_page.dart';
 import 'package:aniku/features/player/presentation/pages/player_page.dart';
 import 'package:aniku/features/player/presentation/pages/ver_juntos_page.dart';
+import 'package:aniku/features/radio/data/radio_service.dart';
 import 'package:aniku/shared/widgets/adsterra_banner_tile.dart';
 import 'package:aniku/shared/widgets/focusable_card.dart';
 import 'package:aniku/shared/widgets/kaori_icon.dart';
@@ -583,23 +584,32 @@ class _HomePageState extends State<HomePage> with RouteAware {
               ),
             ),
           ],
-          // Ver juntos entry point (outside the player): lobby, public
-          // rooms, chat and call while the host picks what to watch.
+          // Radio JP toggle (on/off) + public rooms entry point (outside
+          // the player): lobby, listings, chat and call while the host
+          // picks what to watch. The old "Ver juntos" button duplicated
+          // the rooms screen, so it now turns the Japanese radio on/off.
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
               child: Row(
                 children: [
                   Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => const VerJuntosPage(),
-                        ),
-                      ),
-                      icon: const KaoriIcon(KaoriIconKind.people, size: 19),
-                      label: const Text('Ver juntos'),
+                    child: ListenableBuilder(
+                      listenable: RadioService.instance,
+                      builder: (context, _) {
+                        final radio = RadioService.instance;
+                        return FilledButton.icon(
+                          onPressed: () => radio.setEnabled(!radio.enabled),
+                          icon: const KaoriIcon(KaoriIconKind.radio, size: 19),
+                          label: Text(
+                            !radio.enabled
+                                ? 'Radio JP'
+                                : radio.playing
+                                ? 'Radio JP · sonando'
+                                : 'Radio JP · pausada',
+                          ),
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(width: 8),

@@ -466,6 +466,12 @@ Plan cuando se implemente: botón “Ver juntos” en el reproductor → crear/u
 - **Registro de cambios fuera de los dialogos**: ni el aviso al iniciar ni el dialogo de «Buscar actualizaciones» muestran las notas; solo dicen que estan en Ajustes → Actualizaciones → «Ver registro de cambios» (fila nueva que abre las notas de la ultima release en un dialogo con scroll).
 - Release **0.3.5** publicada (APK build 3007 + setup del bootstrapper).
 
+## 46. Boton Radio JP en inicio + estilos de sonido elegibles (0.3.6, 2026-12-31)
+
+- **Inicio**: el boton «Ver juntos» (que abria la misma pantalla de salas que «Salas publicas») ahora enciende/apaga la radio japonesa: etiqueta «Radio JP» / «Radio JP · sonando» / «Radio JP · pausada» segun el \`RadioService\`; «Salas publicas» sigue abriendo el lobby de salas.
+- **Estilos de sonido de interfaz**: 4 timbres elegibles en Ajustes → Personalizacion → Fondo («Estilo de sonido»): Clasico (seno decay), Burbuja (barrido ascendente), 8-bit (onda recortada) y Ping (seno suave y largo), cada uno en los 4 tonos por seccion (wavs en \`assets/sounds/\`). Al elegir un estilo suena una muestra. Preferencia \`focus_sound_style\` en \`ThemeController\`; \`FocusSound\` mantiene pools por estilo×tono. La fila del indice «Sonidos al navegar» abre la seccion de Personalizacion al tocarla.
+- Release **0.3.6** publicada (APK build 3008 + setup del bootstrapper).
+
 ## 41. Icono del instalador + autofocus solo TV (2026-12-30)
 
 - **Icono en la barra de tareas**: el bootstrapper compilaba sin icono incrustado y Windows mostraba el generico. Ahora ambos csc llevan `/win32icon:windows\runner\resources\app_icon.ico` y la ventana toma `Icon.ExtractAssociatedIcon` al abrir. Verificado en captura: el boton de la barra usa el icono de la app.
