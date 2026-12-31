@@ -14,6 +14,7 @@ import 'app/theme_controller.dart';
 import 'core/gamepad/windows_gamepad_input.dart';
 import 'core/account/account_service.dart';
 import 'features/radio/data/radio_service.dart';
+import 'features/updates/presentation/start_update.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,6 +44,7 @@ Future<void> main() async {
   unawaited(ThemeController.instance.load());
   FocusSound.attach();
   unawaited(RadioService.instance.init());
+  unawaited(restoreDownloadedUpdate());
   // Desktop window management (fullscreen on the player page). window_manager
   // has no mobile implementation — never call it on Android/iOS.
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {

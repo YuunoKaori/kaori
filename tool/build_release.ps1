@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-flutter build apk --release --build-number=3008
+flutter build apk --release --build-number=3010
 if ($LASTEXITCODE -ne 0) { throw "flutter build apk fallo" }
 
 flutter build windows --release

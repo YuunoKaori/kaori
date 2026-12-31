@@ -15,6 +15,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.util.Log
 import android.util.Rational
 import android.view.Surface
 import android.view.WindowManager
@@ -114,24 +115,50 @@ class MainActivity : FlutterActivity() {
         // downloaded update APK (via FileProvider URI).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.kaori.yd/installer")
             .setMethodCallHandler { call, result ->
-                if (call.method == "installApk") {
-                    val path = call.argument<String>("path")
-                    try {
-                        val apk = java.io.File(path)
-                        val uri = FileProvider.getUriForFile(
-                            this, packageName + ".fileprovider", apk
-                        )
-                        val intent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(uri, "application/vnd.android.package-archive")
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                        startActivity(intent)
-                        result.success(true)
-                    } catch (e: Exception) {
-                        result.success(false)
+                when (call.method) {
+                    "canInstall" -> {
+                        val ok = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                            packageManager.canRequestPackageInstalls()
+                        Log.d("KaoriInstaller", "canInstall=$ok")
+                        result.success(ok)
                     }
-                } else {
-                    result.notImplemented()
+                    "openInstallPermission" -> {
+                        try {
+                            val intent = Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:$packageName")
+                            ).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    "installApk" -> {
+                        val path = call.argument<String>("path")
+                        try {
+                            val apk = java.io.File(path)
+                            val uri = FileProvider.getUriForFile(
+                                this, packageName + ".fileprovider", apk
+                            )
+                            val intent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(uri, "application/vnd.android.package-archive")
+                                addFlags(
+                                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                )
+                            }
+                            startActivity(intent)
+                            Log.d("KaoriInstaller", "installApk opened for $path")
+                            result.success(true)
+                        } catch (e: Exception) {
+                            Log.e("KaoriInstaller", "installApk FAILED for $path", e)
+                            result.success(false)
+                        }
+                    }
+                    else -> result.notImplemented()
                 }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)

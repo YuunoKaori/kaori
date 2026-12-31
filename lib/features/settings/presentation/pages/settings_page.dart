@@ -1098,6 +1098,18 @@ class _SettingsPageState extends State<SettingsPage> {
         );
       },
     ),
+    ValueListenableBuilder<String?>(
+      valueListenable: updateDownloadedFile,
+      builder: (context, path, _) {
+        if (path == null) return const SizedBox.shrink();
+        return _SettingsRow(
+          icon: KaoriIconKind.download,
+          title: 'Instalar actualización descargada',
+          subtitle: 'El archivo ya está en este equipo — abre el instalador',
+          onTap: () => installDownloaded(context),
+        );
+      },
+    ),
     _SettingsRow(
       icon: KaoriIconKind.bell,
       title: 'Preguntar al iniciar',
@@ -1380,15 +1392,17 @@ class _SettingsPageState extends State<SettingsPage> {
           : IconButton(
               icon: const KaoriIcon(KaoriIconKind.download, size: 20),
               tooltip: 'Descargar esta versión',
-              onPressed: () => _downloadRelease(asset),
+              onPressed: () => _downloadRelease(asset, release.version),
             ),
-      onTap: asset == null ? null : () => _downloadRelease(asset),
+      onTap: asset == null
+          ? null
+          : () => _downloadRelease(asset, release.version),
     );
   }
 
-  Future<void> _downloadRelease(ReleaseAsset asset) async {
+  Future<void> _downloadRelease(ReleaseAsset asset, String version) async {
     if (!mounted) return;
-    await startUpdate(context, asset);
+    await startUpdate(context, asset, version: version);
   }
 
   Widget _buildThemeSection() {
@@ -1641,6 +1655,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final isAndroid = !kIsWeb && Platform.isAndroid;
     final windowsAsset = update.assetFor('.exe');
     final androidAsset = update.assetFor('.apk');
+    final ready = downloadedForVersion(update.version);
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1656,29 +1671,45 @@ class _SettingsPageState extends State<SettingsPage> {
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'El registro de cambios está en Ajustes → Actualizaciones '
-                '→ Ver registro de cambios.',
+              Text(
+                ready
+                    ? 'Esta versión ya está descargada en este equipo.'
+                    : 'El registro de cambios está en Ajustes → '
+                          'Actualizaciones → Ver registro de cambios.',
               ),
               const SizedBox(height: 16),
               if (isAndroid && androidAsset != null)
                 FilledButton.icon(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    _download(androidAsset);
+                    if (ready) {
+                      installDownloaded(context);
+                    } else {
+                      _download(androidAsset, update.version);
+                    }
                   },
                   icon: const KaoriIcon(KaoriIconKind.download, size: 18),
-                  label: Text('Descargar APK (${_mb(androidAsset.sizeBytes)})'),
+                  label: Text(
+                    ready
+                        ? 'Instalar actualización descargada'
+                        : 'Descargar APK (${_mb(androidAsset.sizeBytes)})',
+                  ),
                 ),
               if (isWindows && windowsAsset != null)
                 FilledButton.icon(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    _download(windowsAsset);
+                    if (ready) {
+                      installDownloaded(context);
+                    } else {
+                      _download(windowsAsset, update.version);
+                    }
                   },
                   icon: const KaoriIcon(KaoriIconKind.screenPlay, size: 18),
                   label: Text(
-                    'Descargar e instalar (${_mb(windowsAsset.sizeBytes)})',
+                    ready
+                        ? 'Instalar actualización descargada'
+                        : 'Descargar e instalar (${_mb(windowsAsset.sizeBytes)})',
                   ),
                 ),
               if ((!isAndroid && !isWindows) ||
@@ -1744,9 +1775,9 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  Future<void> _download(ReleaseAsset asset) async {
+  Future<void> _download(ReleaseAsset asset, String version) async {
     if (!mounted) return;
-    await startUpdate(context, asset);
+    await startUpdate(context, asset, version: version);
   }
 
   String _mb(int bytes) =>

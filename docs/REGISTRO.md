@@ -472,6 +472,14 @@ Plan cuando se implemente: botón “Ver juntos” en el reproductor → crear/u
 - **Estilos de sonido de interfaz**: 4 timbres elegibles en Ajustes → Personalizacion → Fondo («Estilo de sonido»): Clasico (seno decay), Burbuja (barrido ascendente), 8-bit (onda recortada) y Ping (seno suave y largo), cada uno en los 4 tonos por seccion (wavs en \`assets/sounds/\`). Al elegir un estilo suena una muestra. Preferencia \`focus_sound_style\` en \`ThemeController\`; \`FocusSound\` mantiene pools por estilo×tono. La fila del indice «Sonidos al navegar» abre la seccion de Personalizacion al tocarla.
 - Release **0.3.6** publicada (APK build 3008 + setup del bootstrapper).
 
+## 47. Actualizador recreado (Windows + Android) y archivos repuestos en 0.3.5/0.3.6 (2026-12-31)
+
+- **Windows (causa raiz)**: el bootstrapper mataba la app con `taskkill /IM kaori.exe /T` (arbol). Lanzado desde la propia app, el setup es hijo de kaori.exe: al pulsar Instalar se mataba a si mismo y no instalaba nada. Ahora `KillApp` va sin `/T` (solo kaori.exe) y hay log en `%TEMP%\kaori-install.log`. Verificado en GUI y silencioso como hijo de un proceso llamado kaori.exe (DoInstall OK). El setup temporal de la descarga (kaori-update.exe) se borra al salir.
+- **Android (causa raiz doble)**: faltaba el permiso `REQUEST_INSTALL_PACKAGES` (el canal nativo fallaba y el respaldo abria navegador/WebView) y el aviso «Instalar» resolvia `ScaffoldMessenger.of(messenger.context)` (sin ancestro -> excepcion, logcat: Null check en start_update). Recreado: canal con canInstall + apertura de ajustes del sistema, instalacion solo via instalador del sistema con FileProvider, **sin ningun respaldo a navegador**, y logging KaoriInstaller.
+- **Descarga persistente**: el archivo descargado y su version viven en SharedPreferences. Al reiniciar, Ajustes → Actualizaciones ofrece «Instalar actualizacion descargada» y el aviso al iniciar pregunta por **instalar** lo ya descargado (no redibuja). Al quedar instalada esa version, el arranque borra el archivo obsoleto.
+- **Sonidos**: deduplicado por control (ancla) en FocusSound — en movil el mismo boton ya no suena dos veces al presionar/soltar; en TV el D-pad rapido sigue sonando por item.
+- **Releases repuestas con el codigo corregido**: v0.3.5 recargada con build 3007 (para que pueda actualizar a 0.3.6) y v0.3.6 recargada con build 3010 (para que los que tienen la mala 3008 puedan actualizar). Probado en Redmi: instalar 0.3.5 -> actualizar in-app a 0.3.6.
+
 ## 41. Icono del instalador + autofocus solo TV (2026-12-30)
 
 - **Icono en la barra de tareas**: el bootstrapper compilaba sin icono incrustado y Windows mostraba el generico. Ahora ambos csc llevan `/win32icon:windows\runner\resources\app_icon.ico` y la ventana toma `Icon.ExtractAssociatedIcon` al abrir. Verificado en captura: el boton de la barra usa el icono de la app.

@@ -410,9 +410,13 @@ class _StartupGateState extends State<StartupGate> {
     if (!mounted) return;
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_updatePromptDisabledKey) == true) return;
+    await restoreDownloadedUpdate();
     final update = await UpdateChecker().checkLatest();
     if (!mounted || update == null) return;
     if (!update.isNewerThan(AppConfig.appVersion)) return;
+    // A previous session may already have downloaded this exact
+    // version: offer to install it instead of downloading again.
+    final alreadyDownloaded = downloadedForVersion(update.version);
     final choice = await showDialog<_UpdateChoice>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -423,8 +427,11 @@ class _StartupGateState extends State<StartupGate> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Kaori ${update.version} ya está disponible '
-              '(tienes v${AppConfig.appVersion}).',
+              alreadyDownloaded
+                  ? 'Kaori ${update.version} ya está descargada '
+                        '(tienes v${AppConfig.appVersion}).'
+                  : 'Kaori ${update.version} ya está disponible '
+                        '(tienes v${AppConfig.appVersion}).',
               style: Theme.of(ctx).textTheme.bodyLarge,
             ),
             const SizedBox(height: 8),
@@ -447,7 +454,9 @@ class _StartupGateState extends State<StartupGate> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, _UpdateChoice.now),
-            child: const Text('Actualizar ahora'),
+            child: Text(
+              alreadyDownloaded ? 'Instalar ahora' : 'Actualizar ahora',
+            ),
           ),
         ],
       ),
@@ -457,11 +466,15 @@ class _StartupGateState extends State<StartupGate> {
       await prefs.setBool(_updatePromptDisabledKey, true);
       return;
     }
+    if (alreadyDownloaded && context.mounted) {
+      await installDownloaded(context);
+      return;
+    }
     final asset = !kIsWeb && Platform.isWindows
         ? update.assetFor('.exe')
         : update.assetFor('.apk');
     if (asset != null && context.mounted) {
-      await startUpdate(context, asset);
+      await startUpdate(context, asset, version: update.version);
     }
   }
 

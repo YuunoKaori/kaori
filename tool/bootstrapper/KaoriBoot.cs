@@ -51,11 +51,27 @@ namespace KaoriBoot
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kaori");
         }
 
-        public static void KillApp()
+        // Best-effort install log (diagnostics if an install ever fails).
+        public static void Log(string msg)
         {
             try
             {
-                ProcessStartInfo psi = new ProcessStartInfo("taskkill", "/IM kaori.exe /T");
+                File.AppendAllText(Path.Combine(Path.GetTempPath(), "kaori-install.log"),
+                    DateTime.Now.ToString("HH:mm:ss") + " " + msg + Environment.NewLine);
+            }
+            catch (Exception) { }
+        }
+
+        public static void KillApp()
+        {
+            // NEVER /T here: when the setup was launched by the app itself
+            // (in-app updater), this installer is a child of kaori.exe and
+            // taskkill /T would kill the whole tree — including us — the
+            // moment the user presses Install. Kill only kaori.exe.
+            Log("KillApp start");
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo("taskkill", "/IM kaori.exe");
                 psi.CreateNoWindow = true; psi.WindowStyle = ProcessWindowStyle.Hidden;
                 psi.UseShellExecute = false;
                 Process p = Process.Start(psi);
@@ -65,7 +81,7 @@ namespace KaoriBoot
             Thread.Sleep(600);
             try
             {
-                ProcessStartInfo psi = new ProcessStartInfo("taskkill", "/IM kaori.exe /T /F");
+                ProcessStartInfo psi = new ProcessStartInfo("taskkill", "/IM kaori.exe /F");
                 psi.CreateNoWindow = true; psi.WindowStyle = ProcessWindowStyle.Hidden;
                 psi.UseShellExecute = false;
                 Process p = Process.Start(psi);
@@ -73,6 +89,24 @@ namespace KaoriBoot
             }
             catch (Exception) { }
             Thread.Sleep(300);
+            Log("KillApp done");
+        }
+
+        // When the in-app updater launches us, our own exe is the temp
+        // download (kaori-update.exe in %TEMP%). Once that file copy has
+        // exited, schedule its deletion so no stale installer remains.
+        public static void DeleteTempUpdaterIfNeeded()
+        {
+            try
+            {
+                string self = Assembly.GetExecutingAssembly().Location;
+                if (string.Equals(Path.GetFileName(self), "kaori-update.exe",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    SpawnCleanupWatcher(new string[] { self }, null);
+                }
+            }
+            catch (Exception) { }
         }
 
         public static Stream OpenPayload()
@@ -122,6 +156,7 @@ namespace KaoriBoot
         // progress: Action<int,string> pct 0..100 + current file (may be null)
         public static bool DoInstall(string dir, bool desktop, Action<int, string> progress)
         {
+            Log("DoInstall -> " + dir);
             KillApp();
             Directory.CreateDirectory(dir);
             Directory.CreateDirectory(Path.Combine(dir, "Kaori"));
@@ -191,6 +226,7 @@ namespace KaoriBoot
             }
             catch (Exception) { }
             WriteUninstaller(dir);
+            Log("DoInstall OK");
             return true;
         }
 
@@ -785,6 +821,7 @@ namespace KaoriBoot
                         progressPct = 100;
                         doneTitleLbl.Text = "Kaori quedo instalado";
                         ShowState(STATE_DONE);
+                        App.DeleteTempUpdaterIfNeeded();
                     }));
                 }
                 catch (Exception ex)
@@ -1042,10 +1079,15 @@ namespace KaoriBoot
                     else
                     {
                         App.DoInstall(installDir, true, null);
+                        App.DeleteTempUpdaterIfNeeded();
                     }
                     return 0;
                 }
-                catch (Exception) { return 1; }
+                catch (Exception ex)
+                {
+                    App.Log("silent install FAILED: " + ex);
+                    return 1;
+                }
             }
 
             Application.EnableVisualStyles();
