@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +24,31 @@ class FocusSound {
   FocusSound._();
 
   static bool _attached = false;
+  static bool? _supported;
+
+  /// Focus sounds exist on desktop and Android TV only. On Android
+  /// phones/tablets the system is fully off (the tap double-blip
+  /// lived there and the user asked to remove it): no listener, no
+  /// pools, and Ajustes hides the sound rows.
+  static bool get supported {
+    _supported ??= _computeSupported();
+    return _supported!;
+  }
+
+  static bool _computeSupported() {
+    try {
+      if (Platform.isAndroid) {
+        final view = WidgetsBinding.instance.platformDispatcher.views.first;
+        final size = view.physicalSize / view.devicePixelRatio;
+        final shortest = math.min(size.width, size.height);
+        final tvLike = size.width >= 1280 && shortest >= 600;
+        debugPrint('KaoriSound supported=$tvLike (android tvLike)');
+        return tvLike;
+      }
+    } catch (_) {}
+    return true;
+  }
+
   static FocusNode? _lastNode;
   static Element? _lastAnchor;
   static DateTime _lastBlipAt = DateTime(2000);
@@ -32,6 +59,10 @@ class FocusSound {
   static void attach() {
     if (_attached) return;
     _attached = true;
+    if (!supported) {
+      debugPrint('KaoriSound disabled on this platform');
+      return;
+    }
     FocusManager.instance.addListener(_onFocusChange);
     unawaited(warmStyle(ThemeController.instance.focusSoundStyle));
   }
@@ -57,6 +88,7 @@ class FocusSound {
   /// Plays one blip of the current style (used to preview a style
   /// right after picking it in Ajustes).
   static Future<void> preview() async {
+    if (!supported) return;
     final style = ThemeController.instance.focusSoundStyle;
     await warmStyle(style);
     final pool = _pools[style * 4 + 2];

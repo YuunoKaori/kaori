@@ -361,6 +361,45 @@ class _HomePageState extends State<HomePage> with RouteAware {
     if (mounted) setState(() => _listBadges = badges);
   }
 
+  /// Long-press on the Radio JP button: ask before searching the
+  /// currently playing song on YouTube (Morphe/ReVanced/official app
+  /// on Android, browser on Windows).
+  Future<void> _confirmYoutubeSearch() async {
+    final now = RadioService.instance.nowPlaying;
+    if (!mounted) return;
+    if (now == null || now.title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Aún no hay una canción sonando en la radio.'),
+        ),
+      );
+      return;
+    }
+    final songLabel = now.artistsLabel.isEmpty
+        ? now.title
+        : '${now.title} — ${now.artistsLabel}';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Buscar en YouTube'),
+        content: Text('¿Deseas buscar esta canción en YouTube?\n\n$songLabel'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Buscar'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await RadioService.instance.openSongSearch();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(body: _buildBody());
@@ -584,37 +623,53 @@ class _HomePageState extends State<HomePage> with RouteAware {
               ),
             ),
           ],
-          // Radio JP toggle (on/off) + public rooms entry point (outside
-          // the player): lobby, listings, chat and call while the host
-          // picks what to watch. The old "Ver juntos" button duplicated
-          // the rooms screen, so it now turns the Japanese radio on/off.
+          // Radio JP toggle + public rooms entry point (outside the
+          // player). The radio button always reads "Radio JP" plus the
+          // live listener count; enabling it adds an equalizer
+          // animation instead of changing the name. Long-press asks
+          // about searching the current song on YouTube. Both buttons
+          // are filled.
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
               child: Row(
                 children: [
                   Expanded(
-                    child: ListenableBuilder(
-                      listenable: RadioService.instance,
-                      builder: (context, _) {
-                        final radio = RadioService.instance;
-                        return FilledButton.icon(
-                          onPressed: () => radio.setEnabled(!radio.enabled),
-                          icon: const KaoriIcon(KaoriIconKind.radio, size: 19),
-                          label: Text(
-                            !radio.enabled
-                                ? 'Radio JP'
-                                : radio.playing
-                                ? 'Radio JP · sonando'
-                                : 'Radio JP · pausada',
-                          ),
-                        );
-                      },
+                    child: GestureDetector(
+                      onLongPress: _confirmYoutubeSearch,
+                      child: ListenableBuilder(
+                        listenable: RadioService.instance,
+                        builder: (context, _) {
+                          final radio = RadioService.instance;
+                          final listeners = radio.nowPlaying?.listeners ?? 0;
+                          return FilledButton.icon(
+                            onPressed: () => radio.setEnabled(!radio.enabled),
+                            icon: const KaoriIcon(
+                              KaoriIconKind.radio,
+                              size: 19,
+                            ),
+                            label: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  listeners > 0
+                                      ? 'Radio JP · $listeners'
+                                      : 'Radio JP',
+                                ),
+                                if (radio.enabled) ...[
+                                  const SizedBox(width: 8),
+                                  _EqBars(active: radio.playing),
+                                ],
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: OutlinedButton.icon(
+                    child: FilledButton.icon(
                       onPressed: () => Navigator.push(
                         context,
                         MaterialPageRoute<void>(
@@ -766,6 +821,76 @@ class _HomePageState extends State<HomePage> with RouteAware {
 // ---------------------------------------------------------------------------
 // Section header (SAO: cyan bar + uppercase label)
 // ---------------------------------------------------------------------------
+
+/// Tiny equalizer animation shown inside the Radio JP button while
+/// the radio is enabled (animating while playing, static when the
+/// stream is paused by an episode). The button label never changes.
+class _EqBars extends StatefulWidget {
+  final bool active;
+
+  const _EqBars({required this.active});
+
+  @override
+  State<_EqBars> createState() => _EqBarsState();
+}
+
+class _EqBarsState extends State<_EqBars> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _ctrl.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(_EqBars old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !_ctrl.isAnimating) {
+      _ctrl.repeat(reverse: true);
+    } else if (!widget.active && _ctrl.isAnimating) {
+      _ctrl.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(
+      context,
+    ).colorScheme.onPrimary.withValues(alpha: 0.9);
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        const heights = [0.45, 0.85, 0.6, 1.0];
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (var i = 0; i < 4; i++) ...[
+              if (i > 0) const SizedBox(width: 2.5),
+              Container(
+                width: 3,
+                height: widget.active
+                    ? 4 + 9 * heights[i] * (0.35 + 0.65 * _ctrl.value)
+                    : 4 + 9 * heights[i] * 0.5,
+                color: color,
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
 
 class _SectionHeader extends StatelessWidget {
   final String title;

@@ -488,6 +488,14 @@ Plan cuando se implemente: botón “Ver juntos” en el reproductor → crear/u
 - **Sonidos recreados (v3)**: un blip por control real — la deduplicacion usa el ancestro tocable **mas externo** (un boton dentro de una tarjeta respondia dos veces: un nodo por el boton y otro por la tarjeta), sin ventana de tiempo, mas guarda para contextos nulos. Cada decision se registra en logcat como \`KaoriSound BLIP/SKIP ...\` para diagnosticar en el dispositivo. El estilo 8-bit se reemplaza por **Olas** (oleaje suave: senoidal con glide descendente y envolvente en forma de ola, \`olas*.wav\`).
 - Release **0.3.7** publicada (APK build 3011 + setup del bootstrapper).
 
+## 49. Sonidos fuera en Android movil (defecto apagados en Windows), boton Radio JP nuevo y busqueda en YouTube (0.3.8, 2026-12-31)
+
+- **Sonidos**: el sistema de blips se retira por completo en Android movil/tablet (`FocusSound.supported` = solo escritorio y TV grande; sin listener ni pools, y Ajustes oculta las filas de sonido ahi). En Windows y TV queda disponible pero **apagado por defecto** (`focus_sounds` default false; se activa en Ajustes). En TV los sonidos se conservan tal cual.
+- **Boton Radio JP del inicio**: el nombre nunca cambia — muestra «Radio JP · N» con el conteo de oyentes en vivo (los metadatos del gateway ahora conectan siempre en segundo plano, con la radio apagada o encendida) y, al encenderla, aparecen unas barras de ecualizador animadas junto al texto (estaticas si un episodio la pausa). «Salas publicas» pasa de OutlinedButton (solo borde) a FilledButton relleno como el de la radio.
+- **Pulsacion larga en Radio JP**: pregunta «¿Deseas buscar esta cancion en YouTube?» y, si aceptas, abre la busqueda: en Windows el navegador; en Android va fijada a **Morphe** si esta instalada, luego ReVanced, Vanced y por ultimo el YouTube oficial (canal `com.kaori.yd/youtube`), sin pasar por el selector del sistema; si ninguna esta instalada, el navegador.
+- **Instalador Windows espera al cierre**: el bootstrapper ya no suelta error al instante si la app sigue abierta — pide el cierre con suavidad, muestra «Esperando a que se cierre Kaori...» en el estado, fuerza el cierre a los 4 s si no sale, espera hasta 30 s en total y reintenta archivos bloqueados brevemente antes de rendirse con un mensaje claro.
+- Release **0.3.8** publicada (APK build 3012 + setup del bootstrapper). Sin prueba en dispositivo esta ronda (telefono desconectado por decision del usuario).
+
 ## 41. Icono del instalador + autofocus solo TV (2026-12-30)
 
 - **Icono en la barra de tareas**: el bootstrapper compilaba sin icono incrustado y Windows mostraba el generico. Ahora ambos csc llevan `/win32icon:windows\runner\resources\app_icon.ico` y la ventana toma `Icon.ExtractAssociatedIcon` al abrir. Verificado en captura: el boton de la barra usa el icono de la app.

@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 /// Japanese radio (listen.moe — the same stream as the Kaori website).
@@ -62,7 +65,10 @@ class RadioService extends ChangeNotifier {
       _volume = (prefs.getDouble(_kVolume) ?? 0.35).clamp(0.0, 1.0);
     } catch (_) {}
     notifyListeners();
-    if (_enabled) _connectWs();
+    // Metadata always connects (even with the radio off) so the home
+    // button can show the live listener count; the audio stream only
+    // starts when the user enables playback.
+    _connectWs();
   }
 
   Future<void> setEnabled(bool value) async {
@@ -76,9 +82,9 @@ class RadioService extends ChangeNotifier {
       _connectWs();
       await play();
     } else {
+      // Stream stops, but the metadata feed (and the home listener
+      // count) stays alive for the rest of the session.
       await pausePlayback();
-      _disconnectWs();
-      _nowPlaying = null;
       notifyListeners();
     }
   }
@@ -117,6 +123,34 @@ class RadioService extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setDouble(_kVolume, _volume);
     } catch (_) {}
+  }
+
+  /// Opens a YouTube search for the currently playing song.
+  /// Android: pinned to Morphe / ReVanced / Vanced when installed
+  /// (native channel), else the official YouTube app, else the
+  /// browser. Windows: the default browser.
+  Future<void> openSongSearch() async {
+    final now = _nowPlaying;
+    if (now == null) return;
+    final query = '${now.artistsLabel} ${now.title}'.trim();
+    if (query.isEmpty) return;
+    final uri = Uri.parse(
+      'https://www.youtube.com/results?search_query='
+      '${Uri.encodeQueryComponent(query)}',
+    );
+    if (!kIsWeb && Platform.isAndroid) {
+      try {
+        const channel = MethodChannel('com.kaori.yd/youtube');
+        final ok = await channel.invokeMethod<bool>('openSearch', {
+          'query': query,
+        });
+        debugPrint('Kaori radio: youtube search opened=$ok');
+        if (ok == true) return;
+      } catch (e) {
+        debugPrint('Kaori radio: youtube channel failed: $e');
+      }
+    }
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   // -- Gateway socket ----------------------------------------------------
@@ -165,14 +199,12 @@ class RadioService extends ChangeNotifier {
     _heartbeat = null;
     _channel = null;
     _wsSub = null;
-    if (_enabled) _scheduleReconnect();
+    _scheduleReconnect();
   }
 
   void _scheduleReconnect() {
     _reconnect?.cancel();
-    _reconnect = Timer(const Duration(seconds: 5), () {
-      if (_enabled) _connectWs();
-    });
+    _reconnect = Timer(const Duration(seconds: 5), _connectWs);
   }
 
   void _onWsMessage(dynamic raw) {

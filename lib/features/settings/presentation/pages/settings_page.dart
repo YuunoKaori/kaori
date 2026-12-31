@@ -489,19 +489,20 @@ class _SettingsPageState extends State<SettingsPage> {
         },
         onTap: () => _openSection('Personalización', _sectionPersonalizacion),
       ),
-      _SettingsRow(
-        icon: KaoriIconKind.bell,
-        title: 'Sonidos al navegar',
-        subtitle: 'Blips al mover el foco · toca la fila para elegir estilo',
-        onTap: () => _openSection('Personalización', _sectionPersonalizacion),
-        trailing: _ChamferSwitch(
-          value: ThemeController.instance.focusSounds,
-          onChanged: (v) {
-            setState(() {});
-            ThemeController.instance.setFocusSounds(v);
-          },
+      if (FocusSound.supported)
+        _SettingsRow(
+          icon: KaoriIconKind.bell,
+          title: 'Sonidos al navegar',
+          subtitle: 'Blips al mover el foco · toca la fila para elegir estilo',
+          onTap: () => _openSection('Personalización', _sectionPersonalizacion),
+          trailing: _ChamferSwitch(
+            value: ThemeController.instance.focusSounds,
+            onChanged: (v) {
+              setState(() {});
+              ThemeController.instance.setFocusSounds(v);
+            },
+          ),
         ),
-      ),
       _SettingsRow(
         icon: KaoriIconKind.radio,
         title: 'Radio japonesa',
@@ -1508,42 +1509,45 @@ class _SettingsPageState extends State<SettingsPage> {
             },
           ),
         ),
-        _SettingsRow(
-          icon: KaoriIconKind.bell,
-          title: 'Sonidos al navegar',
-          subtitle: 'Blips breves al mover el foco con el control o las teclas',
-          trailing: _ChamferSwitch(
-            value: ThemeController.instance.focusSounds,
-            onChanged: (v) {
-              setState(() {});
-              ThemeController.instance.setFocusSounds(v);
-            },
+        if (FocusSound.supported) ...[
+          _SettingsRow(
+            icon: KaoriIconKind.bell,
+            title: 'Sonidos al navegar',
+            subtitle:
+                'Blips breves al mover el foco con el control o las teclas (apagados por defecto)',
+            trailing: _ChamferSwitch(
+              value: ThemeController.instance.focusSounds,
+              onChanged: (v) {
+                setState(() {});
+                ThemeController.instance.setFocusSounds(v);
+              },
+            ),
           ),
-        ),
-        const _SettingsRow(
-          icon: KaoriIconKind.bell,
-          title: 'Estilo de sonido',
-          subtitle:
-              'Timbres para los blips de navegación (se escucha una muestra al elegir)',
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-          child: _ChamferSegmented<int>(
-            value: c.focusSoundStyle,
-            options: const [
-              (0, 'Clásico'),
-              (1, 'Burbuja'),
-              (2, 'Olas'),
-              (3, 'Ping'),
-            ],
-            onChanged: (v) {
-              setState(() {});
-              c.setFocusSoundStyle(v);
-              // Preview only makes sense with sounds on.
-              if (c.focusSounds) unawaited(FocusSound.preview());
-            },
+          const _SettingsRow(
+            icon: KaoriIconKind.bell,
+            title: 'Estilo de sonido',
+            subtitle:
+                'Timbres para los blips de navegación (se escucha una muestra al elegir)',
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+            child: _ChamferSegmented<int>(
+              value: c.focusSoundStyle,
+              options: const [
+                (0, 'Clásico'),
+                (1, 'Burbuja'),
+                (2, 'Olas'),
+                (3, 'Ping'),
+              ],
+              onChanged: (v) {
+                setState(() {});
+                c.setFocusSoundStyle(v);
+                // Preview only makes sense with sounds on.
+                if (c.focusSounds) unawaited(FocusSound.preview());
+              },
+            ),
+          ),
+        ],
         const _SettingsRow(
           icon: KaoriIconKind.palette,
           title: 'Colores del fondo',

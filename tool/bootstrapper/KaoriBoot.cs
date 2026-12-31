@@ -62,34 +62,68 @@ namespace KaoriBoot
             catch (Exception) { }
         }
 
-        public static void KillApp()
+        static bool AppIsRunning()
         {
-            // NEVER /T here: when the setup was launched by the app itself
-            // (in-app updater), this installer is a child of kaori.exe and
-            // taskkill /T would kill the whole tree — including us — the
-            // moment the user presses Install. Kill only kaori.exe.
+            try
+            {
+                int self = Process.GetCurrentProcess().Id;
+                foreach (Process p in Process.GetProcessesByName("kaori"))
+                {
+                    bool other = p.Id != self;
+                    try { p.Dispose(); } catch (Exception) { }
+                    if (other) return true;
+                }
+            }
+            catch (Exception) { }
+            return false;
+        }
+
+        static void RunTaskkill(string args)
+        {
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo("taskkill", args);
+                psi.CreateNoWindow = true; psi.WindowStyle = ProcessWindowStyle.Hidden;
+                psi.UseShellExecute = false;
+                Process p = Process.Start(psi);
+                if (p != null) p.WaitForExit(3000);
+            }
+            catch (Exception) { }
+        }
+
+        // Waits for the running app to close instead of failing fast:
+        // asks politely (WM_CLOSE), reports "Esperando..." through the
+        // progress callback, forces it after a grace period, and only
+        // gives up (with a clear message) after a long wait.
+        // NEVER /T here: when the setup was launched by the app itself
+        // (in-app updater), this installer is a child of kaori.exe and
+        // taskkill /T would kill the whole tree — including us.
+        public static void KillApp(Action<int, string> progress)
+        {
             Log("KillApp start");
-            try
+            if (!AppIsRunning()) { Log("KillApp: app not running"); return; }
+            RunTaskkill("/IM kaori.exe");
+            Stopwatch sw = Stopwatch.StartNew();
+            bool forced = false;
+            while (sw.ElapsedMilliseconds < 30000)
             {
-                ProcessStartInfo psi = new ProcessStartInfo("taskkill", "/IM kaori.exe");
-                psi.CreateNoWindow = true; psi.WindowStyle = ProcessWindowStyle.Hidden;
-                psi.UseShellExecute = false;
-                Process p = Process.Start(psi);
-                if (p != null) p.WaitForExit(3000);
+                if (!AppIsRunning())
+                {
+                    Log("KillApp: app closed after " + sw.ElapsedMilliseconds + " ms");
+                    Thread.Sleep(400); // let file handles settle
+                    return;
+                }
+                if (!forced && sw.ElapsedMilliseconds > 4000)
+                {
+                    forced = true;
+                    RunTaskkill("/IM kaori.exe /F");
+                    Log("KillApp: force kill sent");
+                }
+                if (progress != null) progress(0, "Esperando a que se cierre Kaori...");
+                Thread.Sleep(250);
             }
-            catch (Exception) { }
-            Thread.Sleep(600);
-            try
-            {
-                ProcessStartInfo psi = new ProcessStartInfo("taskkill", "/IM kaori.exe /F");
-                psi.CreateNoWindow = true; psi.WindowStyle = ProcessWindowStyle.Hidden;
-                psi.UseShellExecute = false;
-                Process p = Process.Start(psi);
-                if (p != null) p.WaitForExit(3000);
-            }
-            catch (Exception) { }
-            Thread.Sleep(300);
-            Log("KillApp done");
+            throw new InvalidOperationException(
+                "Kaori sigue abierto. Cierralo por completo e intentalo de nuevo.");
         }
 
         // When the in-app updater launches us, our own exe is the temp
@@ -157,7 +191,7 @@ namespace KaoriBoot
         public static bool DoInstall(string dir, bool desktop, Action<int, string> progress)
         {
             Log("DoInstall -> " + dir);
-            KillApp();
+            KillApp(progress);
             Directory.CreateDirectory(dir);
             Directory.CreateDirectory(Path.Combine(dir, "Kaori"));
             Directory.CreateDirectory(Path.Combine(dir, "Kaori", "Descargas"));
@@ -179,12 +213,32 @@ namespace KaoriBoot
                     }
                     Directory.CreateDirectory(Path.GetDirectoryName(dest));
                     files.Add(e.FullName);
-                    using (Stream src = e.Open())
-                    using (FileStream fs = File.Create(dest))
+                    // A file may stay locked a moment after the app
+                    // exits (antivirus/handles settling): retry briefly
+                    // instead of aborting the whole install.
+                    int attempt = 0;
+                    while (true)
                     {
-                        int r;
-                        while ((r = src.Read(buf, 0, buf.Length)) > 0)
-                            fs.Write(buf, 0, r);
+                        try
+                        {
+                            using (Stream src = e.Open())
+                            using (FileStream fs = File.Create(dest))
+                            {
+                                int r;
+                                while ((r = src.Read(buf, 0, buf.Length)) > 0)
+                                    fs.Write(buf, 0, r);
+                            }
+                            break;
+                        }
+                        catch (Exception ex)
+                        {
+                            attempt++;
+                            bool retryable = ex is IOException ||
+                                ex is UnauthorizedAccessException;
+                            if (!retryable || attempt >= 8) throw;
+                            Log("retry " + attempt + " for " + e.FullName + ": " + ex.Message);
+                            Thread.Sleep(600);
+                        }
                     }
                     done += e.Length;
                     if (progress != null)
@@ -213,7 +267,7 @@ namespace KaoriBoot
                     @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Kaori"))
                 {
                     k.SetValue("DisplayName", "Kaori");
-                    k.SetValue("DisplayVersion", "0.3.7");
+                    k.SetValue("DisplayVersion", "0.3.8");
                     k.SetValue("Publisher", "Kaori");
                     k.SetValue("InstallLocation", dir);
                     k.SetValue("DisplayIcon", exe);
@@ -232,7 +286,7 @@ namespace KaoriBoot
 
         public static bool DoUninstall(string dir, bool deleteData, Action<int, string> progress)
         {
-            KillApp();
+            KillApp(progress);
             List<string> files = new List<string>();
             string listPath = Path.Combine(dir, "files.list");
             if (File.Exists(listPath))
@@ -811,7 +865,10 @@ namespace KaoriBoot
                             {
                                 progressPct = p2;
                                 progressText = name;
-                                statusLbl.Text = "Instalando " + n2 + "  ·  " + p2 + "%";
+                                statusLbl.Text =
+                                    (n2 != null && n2.StartsWith("Esperando"))
+                                        ? n2
+                                        : "Instalando " + n2 + "  ·  " + p2 + "%";
                                 Invalidate();
                             }), pct, name);
                         }

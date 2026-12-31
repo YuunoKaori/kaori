@@ -75,7 +75,9 @@ class ThemeController extends ChangeNotifier {
   AppThemeMode get themeMode => _themeMode;
   bool get bgAnimations => _bgAnimations;
 
-  bool _focusSounds = true;
+  // OFF by default (mobile had the double-blip, and quiet is the
+  // safer default everywhere); users can enable them in Ajustes.
+  bool _focusSounds = false;
   bool get focusSounds => _focusSounds;
 
   /// Focus-blip timbre: 0 Clásico, 1 Burbuja, 2 Olas, 3 Ping suave.
@@ -99,7 +101,7 @@ class ThemeController extends ChangeNotifier {
         AppThemeMode.values.asNameMap()[prefs.getString(_kThemeMode)] ??
         AppThemeMode.system;
     _bgAnimations = prefs.getBool(_kBgAnimations) ?? true;
-    _focusSounds = prefs.getBool(_kFocusSounds) ?? true;
+    _focusSounds = prefs.getBool(_kFocusSounds) ?? false;
     _focusSoundStyle = (prefs.getInt(_kFocusSoundStyle) ?? 0).clamp(0, 3);
     final pattern = prefs.getString(_kBgPattern);
     _bgPattern = BgPattern.values.asNameMap()[pattern] ?? BgPattern.sakura;

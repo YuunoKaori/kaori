@@ -161,6 +161,49 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // YouTube search pinned to Morphe/ReVanced/Vanced when present,
+        // else the official YouTube app (no chooser, no browser).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.kaori.yd/youtube")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "openSearch") {
+                    val query = call.argument<String>("query") ?: ""
+                    val candidates = listOf(
+                        "app.morphe.android",
+                        "app.revanced.android.youtube",
+                        "com.vanced.android.youtube",
+                        "com.google.android.youtube"
+                    )
+                    var opened = false
+                    for (pkg in candidates) {
+                        try {
+                            packageManager.getPackageInfo(pkg, 0)
+                        } catch (e: Exception) {
+                            continue
+                        }
+                        try {
+                            val intent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse(
+                                    "https://www.youtube.com/results?search_query=" +
+                                        Uri.encode(query)
+                                )
+                            ).apply {
+                                setPackage(pkg)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(intent)
+                            Log.d("KaoriYoutube", "opened search in $pkg")
+                            opened = true
+                            break
+                        } catch (e: Exception) {
+                            Log.e("KaoriYoutube", "failed opening $pkg", e)
+                        }
+                    }
+                    result.success(opened)
+                } else {
+                    result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
