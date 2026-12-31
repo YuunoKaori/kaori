@@ -23,7 +23,6 @@ class FocusSound {
   static bool _attached = false;
   static FocusNode? _lastNode;
   static Element? _lastAnchor;
-  static DateTime _lastBlipAt = DateTime(2000);
   static final Map<int, AudioPool> _pools = {};
 
   static const List<String> stylePrefixes = ['focus', 'bubble', 'chip', 'ping'];
@@ -67,21 +66,17 @@ class FocusSound {
     if (node == null || identical(node, _lastNode)) return;
     _lastNode = node;
     if (!ThemeController.instance.focusSounds) return;
-    // Mobile taps focus on finger-down and often again on release
-    // (usually a different node inside the same control), which made
-    // every tap sound twice. Dedupe by control: if this focus landed
-    // inside the same button/card that just blipped, stay silent.
-    // Distinct controls always blip, however fast the D-pad moves.
+    // Entering a control focuses one node; tapping/clicking it later
+    // focuses another node inside the same button/card — that second
+    // landing must NOT sound again (mobile double-blip, and the same
+    // with mouse hover + click on Windows). Dedupe by control with no
+    // time window: while focus stays within the last blipped control
+    // it stays silent; landing on a different control always blips,
+    // however fast the D-pad moves.
     final ctx = node.context;
     final anchor = ctx == null ? null : _anchorFor(ctx);
-    final now = DateTime.now();
-    if (anchor != null &&
-        identical(anchor, _lastAnchor) &&
-        now.difference(_lastBlipAt) < const Duration(milliseconds: 800)) {
-      return;
-    }
+    if (anchor != null && identical(anchor, _lastAnchor)) return;
     _lastAnchor = anchor;
-    _lastBlipAt = now;
     final style = ThemeController.instance.focusSoundStyle;
     final pool = _pools[style * 4 + _variantFor(node)];
     if (pool != null) {

@@ -479,6 +479,8 @@ Plan cuando se implemente: botón “Ver juntos” en el reproductor → crear/u
 - **Descarga persistente**: el archivo descargado y su version viven en SharedPreferences. Al reiniciar, Ajustes → Actualizaciones ofrece «Instalar actualizacion descargada» y el aviso al iniciar pregunta por **instalar** lo ya descargado (no redibuja). Al quedar instalada esa version, el arranque borra el archivo obsoleto.
 - **Sonidos**: deduplicado por control (ancla) en FocusSound — en movil el mismo boton ya no suena dos veces al presionar/soltar; en TV el D-pad rapido sigue sonando por item.
 - **Releases repuestas con el codigo corregido**: v0.3.5 recargada con build 3007 (para que pueda actualizar a 0.3.6) y v0.3.6 recargada con build 3010 (para que los que tienen la mala 3008 puedan actualizar). Probado en Redmi: instalar 0.3.5 -> actualizar in-app a 0.3.6.
+- **Segunda causa Android (logcat)**: el APK se descargaba en `code_cache\kaori-update.apk` (backslash literaly en Linux + carpeta fuera del FileProvider: "Failed to find configured root"). Ahora se descarga en la cache de la app con separador `/`, hay guarda de un solo vuelo anti doble-descarga y `file_paths.xml` tambien cubre `../code_cache/` por si acaso; las descargas viejas con backslash se descartan al restaurar.
+- **Sonidos (ajuste final)**: la deduplicacion por control es sin ventana de tiempo (la de 800 ms no bastaba si el toque llegaba tarde). Mismo control = un solo sonido en movil/Windows/TV.
 
 ## 41. Icono del instalador + autofocus solo TV (2026-12-30)
 

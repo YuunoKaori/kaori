@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:aniku/core/config/app_config.dart';
 import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,6 +49,16 @@ Future<void> restoreDownloadedUpdate() async {
     final version = prefs.getString(_kFileVersion);
     if (path == null || version == null) return;
     final file = File(path);
+    // Downloads from the broken build used a backslash path inside
+    // code_cache (not covered by the FileProvider): discard them.
+    if (!kIsWeb && Platform.isAndroid && path.contains('\\')) {
+      try {
+        if (file.existsSync()) await file.delete();
+      } catch (_) {}
+      await prefs.remove(_kFilePath);
+      await prefs.remove(_kFileVersion);
+      return;
+    }
     final stillPending = UpdateInfo(
       version: version,
     ).isNewerThan(AppConfig.appVersion);
@@ -94,10 +105,26 @@ Future<void> startUpdate(
   ReleaseAsset asset, {
   required String version,
 }) async {
+  // Single flight: a second tap must not restart the same download.
+  if (updateDownloading.value) return;
   final messenger = ScaffoldMessenger.of(context);
   final isWindows = !kIsWeb && Platform.isWindows;
   final ext = isWindows ? '.exe' : '.apk';
-  final file = File('${Directory.systemTemp.path}\\kaori-update$ext');
+  // Android: Directory.systemTemp is code_cache, which the FileProvider
+  // does not cover ("Failed to find configured root"). Use the app
+  // cache dir (cache-path in file_paths.xml) and a '/' separator —
+  // '\' becomes a literal filename character on Linux.
+  Directory dir;
+  if (!kIsWeb && Platform.isAndroid) {
+    try {
+      dir = await getApplicationCacheDirectory();
+    } catch (_) {
+      dir = Directory.systemTemp;
+    }
+  } else {
+    dir = Directory.systemTemp;
+  }
+  final file = File('${dir.path}/kaori-update$ext');
   var cancelled = false;
 
   updateDownloading.value = true;
