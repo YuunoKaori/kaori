@@ -1533,7 +1533,7 @@ class _SettingsPageState extends State<SettingsPage> {
             options: const [
               (0, 'Clásico'),
               (1, 'Burbuja'),
-              (2, '8-bit'),
+              (2, 'Olas'),
               (3, 'Ping'),
             ],
             onChanged: (v) {

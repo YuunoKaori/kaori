@@ -6,26 +6,28 @@ import 'package:flutter/material.dart';
 import '../shared/widgets/focusable_card.dart';
 import 'theme_controller.dart';
 
-/// Brief blips while moving focus with D-pad/keys, so TV and keyboard
-/// navigation doesn't feel silent. The pitch varies by app section
-/// (intro / settings / home / player-detail) and the timbre by the
-/// sound style chosen in Ajustes (0 Clásico, 1 Burbuja, 2 8-bit,
-/// 3 Ping suave). Toggleable in Ajustes → "Sonidos al navegar".
+/// Brief blips while moving focus with D-pad/keys/taps, so navigation
+/// doesn't feel silent. Pitch varies by app section (intro / settings /
+/// home / player-detail); timbre by the style chosen in Ajustes
+/// (0 Clásico, 1 Burbuja, 2 Olas, 3 Ping). Toggleable in
+/// Ajustes → "Sonidos al navegar".
 ///
-/// Sounds come from pre-warmed low-latency [AudioPool]s: a single
-/// shared player re-loading the asset on every move made the blip lag
-/// behind the key press and swallow most sounds when moving fast.
-/// Pools play instantly and polyphonically, so every focused item
-/// gets its own blip, on the key press itself.
+/// Sounds come from pre-warmed low-latency [AudioPool]s (one per
+/// style×pitch): one blip per CONTROL. Entering a control focuses a
+/// node, and tapping/clicking it later focuses another node inside
+/// the same control — the second landing stays silent (matched by
+/// the outermost tappable ancestor, no time window). Every decision
+/// is logged (`KaoriSound ...`) for logcat diagnosis.
 class FocusSound {
   FocusSound._();
 
   static bool _attached = false;
   static FocusNode? _lastNode;
   static Element? _lastAnchor;
+  static DateTime _lastBlipAt = DateTime(2000);
   static final Map<int, AudioPool> _pools = {};
 
-  static const List<String> stylePrefixes = ['focus', 'bubble', 'chip', 'ping'];
+  static const List<String> stylePrefixes = ['focus', 'bubble', 'olas', 'ping'];
 
   static void attach() {
     if (_attached) return;
@@ -46,7 +48,9 @@ class FocusSound {
           minPlayers: 2,
           playerMode: PlayerMode.lowLatency,
         );
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('KaoriSound warm failed style=$style v=$v: $e');
+      }
     }
   }
 
@@ -56,6 +60,7 @@ class FocusSound {
     final style = ThemeController.instance.focusSoundStyle;
     await warmStyle(style);
     final pool = _pools[style * 4 + 2];
+    debugPrint('KaoriSound preview style=$style pool=${pool != null}');
     if (pool != null) {
       unawaited(pool.start(volume: 0.5));
     }
@@ -66,27 +71,45 @@ class FocusSound {
     if (node == null || identical(node, _lastNode)) return;
     _lastNode = node;
     if (!ThemeController.instance.focusSounds) return;
-    // Entering a control focuses one node; tapping/clicking it later
-    // focuses another node inside the same button/card — that second
-    // landing must NOT sound again (mobile double-blip, and the same
-    // with mouse hover + click on Windows). Dedupe by control with no
-    // time window: while focus stays within the last blipped control
-    // it stays silent; landing on a different control always blips,
-    // however fast the D-pad moves.
+
     final ctx = node.context;
-    final anchor = ctx == null ? null : _anchorFor(ctx);
-    if (anchor != null && identical(anchor, _lastAnchor)) return;
+    final anchor = ctx == null ? null : _outermostAnchor(ctx);
+    final anchorName = anchor?.widget.runtimeType.toString() ?? 'none';
+    final now = DateTime.now();
+
+    // Same control as the last blip (another node inside it gained
+    // focus on tap/click/hover): stay silent, at any later time.
+    if (anchor != null && identical(anchor, _lastAnchor)) {
+      debugPrint('KaoriSound SKIP same-control anchor=$anchorName');
+      return;
+    }
+    // No context yet (focus moved mid-build): swallow only immediate
+    // repeats, which are the focus-settling double-fires.
+    if (anchor == null &&
+        now.difference(_lastBlipAt) < const Duration(milliseconds: 150)) {
+      debugPrint('KaoriSound SKIP null-context burst');
+      return;
+    }
+
     _lastAnchor = anchor;
+    _lastBlipAt = now;
     final style = ThemeController.instance.focusSoundStyle;
-    final pool = _pools[style * 4 + _variantFor(node)];
+    final variant = _variantFor(node);
+    final pool = _pools[style * 4 + variant];
+    debugPrint(
+      'KaoriSound BLIP style=$style variant=$variant anchor=$anchorName '
+      'pool=${pool != null}',
+    );
     if (pool != null) {
       unawaited(pool.start(volume: 0.5));
     }
   }
 
-  /// Nearest enclosing tappable control (button / focusable card) of
-  /// [ctx], used to tell "same control re-focused" from real moves.
-  static Element? _anchorFor(BuildContext ctx) {
+  /// The OUTERMOST tappable ancestor (button / focusable card) of
+  /// [ctx]. Using the outermost (not nearest) matters: a button inside
+  /// a focusable card must dedupe against the card's own focus node,
+  /// or taps on it blip twice (once per node).
+  static Element? _outermostAnchor(BuildContext ctx) {
     Element? found;
     ctx.visitAncestorElements((el) {
       final w = el.widget;
@@ -96,8 +119,7 @@ class FocusSound {
           w is OutlinedButton ||
           w is TextButton ||
           w is IconButton) {
-        found = el;
-        return false;
+        found = el; // keep walking: the highest match wins
       }
       return true;
     });

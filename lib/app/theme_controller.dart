@@ -78,7 +78,7 @@ class ThemeController extends ChangeNotifier {
   bool _focusSounds = true;
   bool get focusSounds => _focusSounds;
 
-  /// Focus-blip timbre: 0 Clásico, 1 Burbuja, 2 8-bit, 3 Ping suave.
+  /// Focus-blip timbre: 0 Clásico, 1 Burbuja, 2 Olas, 3 Ping suave.
   int _focusSoundStyle = 0;
   int get focusSoundStyle => _focusSoundStyle;
   BgPattern get bgPattern => _bgPattern;

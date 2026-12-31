@@ -225,8 +225,14 @@ Future<void> _installWithMessenger(ScaffoldMessengerState messenger) async {
         messenger,
         'Actualización descargada. Toca para abrir el instalador.',
       );
+      return;
     }
-    return;
+    // The setup is on screen: close Kaori itself right away so the
+    // installer owns the machine (files replaced, no session left
+    // running behind it). The detached setup survives our exit.
+    debugPrint('Kaori: closing app for windows update install');
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    exit(0);
   }
   if (!kIsWeb && Platform.isAndroid) {
     final outcome = await _tryAndroidInstall(path);

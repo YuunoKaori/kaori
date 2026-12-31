@@ -482,6 +482,12 @@ Plan cuando se implemente: botón “Ver juntos” en el reproductor → crear/u
 - **Segunda causa Android (logcat)**: el APK se descargaba en `code_cache\kaori-update.apk` (backslash literaly en Linux + carpeta fuera del FileProvider: "Failed to find configured root"). Ahora se descarga en la cache de la app con separador `/`, hay guarda de un solo vuelo anti doble-descarga y `file_paths.xml` tambien cubre `../code_cache/` por si acaso; las descargas viejas con backslash se descartan al restaurar.
 - **Sonidos (ajuste final)**: la deduplicacion por control es sin ventana de tiempo (la de 800 ms no bastaba si el toque llegaba tarde). Mismo control = un solo sonido en movil/Windows/TV.
 
+## 48. Windows: la app se cierra al abrir el instalador; sonidos v3 con logs y estilo Olas (0.3.7, 2026-12-31)
+
+- **Windows**: al terminar la descarga, la app abre el setup y **se cierra sola** enseguida (el instalador queda como dueno del equipo; sin sesion abierta detras). Si el lanzamiento falla, queda el aviso «Instalar» como antes.
+- **Sonidos recreados (v3)**: un blip por control real — la deduplicacion usa el ancestro tocable **mas externo** (un boton dentro de una tarjeta respondia dos veces: un nodo por el boton y otro por la tarjeta), sin ventana de tiempo, mas guarda para contextos nulos. Cada decision se registra en logcat como \`KaoriSound BLIP/SKIP ...\` para diagnosticar en el dispositivo. El estilo 8-bit se reemplaza por **Olas** (oleaje suave: senoidal con glide descendente y envolvente en forma de ola, \`olas*.wav\`).
+- Release **0.3.7** publicada (APK build 3011 + setup del bootstrapper).
+
 ## 41. Icono del instalador + autofocus solo TV (2026-12-30)
 
 - **Icono en la barra de tareas**: el bootstrapper compilaba sin icono incrustado y Windows mostraba el generico. Ahora ambos csc llevan `/win32icon:windows\runner\resources\app_icon.ico` y la ventana toma `Icon.ExtractAssociatedIcon` al abrir. Verificado en captura: el boton de la barra usa el icono de la app.
