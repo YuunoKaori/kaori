@@ -54,6 +54,7 @@ enum KaoriIconKind {
   minus,
   square,
   upload,
+  radio,
 }
 
 /// Draws one [KaoriIconKind] glyph at [size]. Color comes from [color] or
@@ -745,6 +746,19 @@ class _KaoriIconPainter extends CustomPainter {
           Offset(cx + 5.4 * u, cy + 6.6 * u),
           stroke,
         );
+      case KaoriIconKind.radio:
+        // Broadcast dot with two signal arcs opening to the right.
+        final dot = Offset(cx - 3.2 * u, cy + 3.2 * u);
+        canvas.drawCircle(dot, 1.7 * u, fill);
+        for (final r in [4.2 * u, 7.4 * u]) {
+          canvas.drawArc(
+            Rect.fromCircle(center: dot, radius: r),
+            -math.pi / 4,
+            math.pi / 2,
+            false,
+            stroke,
+          );
+        }
       case KaoriIconKind.brightness:
         canvas.drawCircle(Offset(cx, cy), 3.4 * u, fill);
         for (var i = 0; i < 8; i++) {

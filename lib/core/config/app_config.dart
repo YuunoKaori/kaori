@@ -23,7 +23,7 @@ class AppConfig {
       '60459124986-qmuqifgisi1i8o6d3kfqvdrtml9k962f.apps.googleusercontent.com';
 
   /// Shown in "Acerca de" and used to compare against the GitHub releases.
-  static const String appVersion = '0.3.4';
+  static const String appVersion = '0.3.5';
 
   /// GitHub repo that hosts the public releases (.apk / .exe) and the
   /// download page (GitHub Pages). Used by "Buscar actualizaciones".

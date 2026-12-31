@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../../radio/data/radio_service.dart';
 import 'playback_engine.dart';
 
 /// media_kit/mpv backend (Windows/Linux/macOS and any non-Android host).
@@ -80,6 +81,8 @@ class MpvKaoriPlayer extends KaoriPlayer {
     Duration start = Duration.zero,
     bool play = true,
   }) async {
+    // Background radio must never talk over an episode.
+    unawaited(RadioService.instance.pausePlayback());
     await _player.open(
       Media(url, start: start, httpHeaders: httpHeaders),
       play: play,

@@ -13,6 +13,7 @@ import 'app/focus_sound.dart';
 import 'app/theme_controller.dart';
 import 'core/gamepad/windows_gamepad_input.dart';
 import 'core/account/account_service.dart';
+import 'features/radio/data/radio_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,6 +42,7 @@ Future<void> main() async {
   // blocking the first frame either; the theme rebuilds when it's ready.
   unawaited(ThemeController.instance.load());
   FocusSound.attach();
+  unawaited(RadioService.instance.init());
   // Desktop window management (fullscreen on the player page). window_manager
   // has no mobile implementation — never call it on Android/iOS.
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {

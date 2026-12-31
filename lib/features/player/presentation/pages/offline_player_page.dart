@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+
+import '../../../radio/data/radio_service.dart';
 
 /// Minimal player for downloaded episodes (local files, works fully
 /// offline). Uses media_kit/mpv on every platform.
@@ -34,6 +37,7 @@ class _OfflinePlayerPageState extends State<OfflinePlayerPage> {
   }
 
   Future<void> _open() async {
+    unawaited(RadioService.instance.pausePlayback());
     try {
       final uri = Uri.file(widget.filePath);
       await _player.open(Media(uri.toString()), play: true);

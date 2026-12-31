@@ -8,19 +8,38 @@ import 'theme_controller.dart';
 /// Brief blips while moving focus with D-pad/keys, so TV and keyboard
 /// navigation doesn't feel silent. The pitch varies by app section
 /// (intro / settings / home / player-detail). Toggleable in
-/// Ajustes → Fondo decorativo → "Sonidos al navegar".
+/// Ajustes → "Sonidos al navegar".
+///
+/// Sounds come from pre-warmed low-latency [AudioPool]s (one per
+/// pitch): a single shared player re-loading the asset on every move
+/// made the blip lag behind the key press and swallow most sounds
+/// when moving fast. Pools play instantly and polyphonically, so
+/// every focused item gets its own blip, on the key press itself.
 class FocusSound {
   FocusSound._();
 
   static bool _attached = false;
   static FocusNode? _lastNode;
-  static DateTime _lastPlay = DateTime(2000);
-  static final AudioPlayer _player = AudioPlayer();
+  static final List<AudioPool?> _pools = List<AudioPool?>.filled(4, null);
 
   static void attach() {
     if (_attached) return;
     _attached = true;
     FocusManager.instance.addListener(_onFocusChange);
+    for (var i = 0; i < 4; i++) {
+      unawaited(_warm(i));
+    }
+  }
+
+  static Future<void> _warm(int variant) async {
+    try {
+      _pools[variant] = await AudioPool.createFromAsset(
+        path: 'sounds/focus$variant.wav',
+        maxPlayers: 8,
+        minPlayers: 2,
+        playerMode: PlayerMode.lowLatency,
+      );
+    } catch (_) {}
   }
 
   static void _onFocusChange() {
@@ -28,13 +47,10 @@ class FocusSound {
     if (node == null || identical(node, _lastNode)) return;
     _lastNode = node;
     if (!ThemeController.instance.focusSounds) return;
-    final now = DateTime.now();
-    if (now.difference(_lastPlay) < const Duration(milliseconds: 80)) return;
-    _lastPlay = now;
-    final variant = _variantFor(node);
-    unawaited(
-      _player.play(AssetSource('sounds/focus$variant.wav'), volume: 0.5),
-    );
+    final pool = _pools[_variantFor(node)];
+    if (pool != null) {
+      unawaited(pool.start(volume: 0.5));
+    }
   }
 
   /// Section pitch by walking the focused element's ancestors.

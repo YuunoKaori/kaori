@@ -27,6 +27,7 @@ import '../../../player/data/download_service.dart';
 import '../../../player/data/offline_anime_cache.dart';
 import '../../../player/presentation/pages/downloads_page.dart';
 import '../../../history/presentation/pages/history_page.dart';
+import '../../../radio/data/radio_service.dart';
 import '../../../lists/presentation/pages/my_lists_page.dart';
 import '../../../updates/data/update_checker.dart';
 import '../../../updates/presentation/start_update.dart';
@@ -486,6 +487,24 @@ class _SettingsPageState extends State<SettingsPage> {
           AppThemeMode.dark => 'Tema oscuro',
         },
         onTap: () => _openSection('Personalización', _sectionPersonalizacion),
+      ),
+      _SettingsRow(
+        icon: KaoriIconKind.bell,
+        title: 'Sonidos al navegar',
+        subtitle: 'Blips al mover el foco con el control o las teclas',
+        trailing: _ChamferSwitch(
+          value: ThemeController.instance.focusSounds,
+          onChanged: (v) {
+            setState(() {});
+            ThemeController.instance.setFocusSounds(v);
+          },
+        ),
+      ),
+      _SettingsRow(
+        icon: KaoriIconKind.radio,
+        title: 'Radio japonesa',
+        subtitle: 'Música de listen.moe — opcional, se activa en su sección',
+        onTap: () => _openSection('Radio japonesa', _sectionRadio),
       ),
       if (!kIsWeb && Platform.isWindows)
         _SettingsRow(
@@ -1051,6 +1070,12 @@ class _SettingsPageState extends State<SettingsPage> {
           : null,
       onTap: _checkingUpdate ? null : _checkForUpdate,
     ),
+    _SettingsRow(
+      icon: KaoriIconKind.list,
+      title: 'Ver registro de cambios',
+      subtitle: 'Notas de la última versión publicada en GitHub',
+      onTap: _showChangelog,
+    ),
     ValueListenableBuilder<double?>(
       valueListenable: updateDownloadProgress,
       builder: (context, p, _) {
@@ -1407,6 +1432,24 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  List<Widget> _sectionRadio() => [
+    ListenableBuilder(
+      listenable: RadioService.instance,
+      builder: (context, _) => _SettingsRow(
+        icon: KaoriIconKind.radio,
+        title: 'Radio japonesa (listen.moe)',
+        subtitle: RadioService.instance.enabled
+            ? 'Suena en segundo plano · se pausa al ver un episodio'
+            : 'Música japonesa mientras usas Kaori, con datos en vivo',
+        trailing: _ChamferSwitch(
+          value: RadioService.instance.enabled,
+          onChanged: RadioService.instance.setEnabled,
+        ),
+      ),
+    ),
+    const _RadioNowCard(),
+  ];
+
   Widget _buildBackgroundSection() {
     final c = ThemeController.instance;
     return Column(
@@ -1586,14 +1629,11 @@ class _SettingsPageState extends State<SettingsPage> {
                 '(tienes v${AppConfig.appVersion})',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-              if (update.notes != null && update.notes!.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  update.notes!,
-                  maxLines: 12,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+              const SizedBox(height: 8),
+              const Text(
+                'El registro de cambios está en Ajustes → Actualizaciones '
+                '→ Ver registro de cambios.',
+              ),
               const SizedBox(height: 16),
               if (isAndroid && androidAsset != null)
                 FilledButton.icon(
@@ -1629,6 +1669,46 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cerrar'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Release notes live only here (Ajustes → Actualizaciones): the
+  /// update dialogs stay short and never dump the full changelog.
+  Future<void> _showChangelog() async {
+    var release = _allReleases?.isNotEmpty == true ? _allReleases!.first : null;
+    release ??= await UpdateChecker().checkLatest();
+    if (!mounted) return;
+    final notes = release?.notes?.trim();
+    if (release == null || notes == null || notes.isEmpty) {
+      await _showMessage(
+        'Registro de cambios',
+        'Todavía no hay notas publicadas para esta versión. '
+            'Revisa tu conexión e inténtalo de nuevo.',
+      );
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Registro de cambios · v${release!.version}'),
+        content: SizedBox(
+          width: 400,
+          child: SingleChildScrollView(child: Text(notes)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => launchUrl(
+              Uri.parse(AppConfig.githubReleasePage),
+              mode: LaunchMode.externalApplication,
+            ),
+            child: const Text('Ver en GitHub'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Cerrar'),
@@ -2230,6 +2310,331 @@ class _PageTitle extends StatelessWidget {
 }
 
 /// One settings row: chamfered panel, cyan left accent, custom icon.
+/// Live "now playing" card for the listen.moe radio section: cover art,
+/// song, artists, album/source, listeners, who requested it, track
+/// progress and the previous songs. Ticks every second so the progress
+/// bar follows the track start time reported by the gateway.
+class _RadioNowCard extends StatefulWidget {
+  const _RadioNowCard();
+
+  @override
+  State<_RadioNowCard> createState() => _RadioNowCardState();
+}
+
+class _RadioNowCardState extends State<_RadioNowCard> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      final now = RadioService.instance.nowPlaying;
+      if (mounted && now != null && now.durationSecs > 0) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  String _fmt(Duration d) {
+    final m = d.inMinutes;
+    final s = (d.inSeconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final radio = RadioService.instance;
+    return ListenableBuilder(
+      listenable: radio,
+      builder: (context, _) {
+        if (!radio.enabled) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Text(
+              'Actívala para escuchar música japonesa mientras navegas. '
+              'Verás la canción, el artista y la carátula en vivo, y la '
+              'radio se pausa sola cuando reproduces un episodio.',
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+            ),
+          );
+        }
+        final now = radio.nowPlaying;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+          child: Container(
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF0D1428) : Colors.white,
+              border: Border(left: BorderSide(color: SaoColors.cyan, width: 2)),
+            ),
+            padding: const EdgeInsets.all(14),
+            child: now == null
+                ? const Row(
+                    children: [
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      SizedBox(width: 12),
+                      Text('Conectando con listen.moe…'),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ClipPath(
+                            clipper: const ChamferClipper(tr: 10, bl: 8),
+                            child: KaoriImage(
+                              url: now.albumImageUrl,
+                              fallbackUrl: now.artistImageUrl,
+                              width: 84,
+                              height: 84,
+                              placeholderIcon: KaoriIconKind.radio,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'SONANDO AHORA · LISTEN.MOE',
+                                  style: TextStyle(
+                                    fontFamily: 'Rajdhani',
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.2,
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  now.title.isEmpty ? '…' : now.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Rajdhani',
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700,
+                                    color: dark
+                                        ? Colors.white
+                                        : scheme.onSurface,
+                                  ),
+                                ),
+                                if (now.titleRomaji != null &&
+                                    now.titleRomaji != now.title)
+                                  Text(
+                                    now.titleRomaji!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                if (now.artistsLabel.isNotEmpty)
+                                  Text(
+                                    now.artistsLabel,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: scheme.primary,
+                                    ),
+                                  ),
+                                if (now.albumName != null)
+                                  Text(
+                                    'Álbum: ${now.albumName}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                if (now.sourceLabel != null)
+                                  Text(
+                                    'De: ${now.sourceLabel}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 4,
+                        children: [
+                          if (now.listeners > 0)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                KaoriIcon(
+                                  KaoriIconKind.people,
+                                  size: 16,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  '${now.listeners} oyentes',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          if (now.requester != null)
+                            Text(
+                              'Pedida por ${now.requester}',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          if (now.eventName != null)
+                            Text(
+                              now.eventName!,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (now.durationSecs > 0) ...[
+                        const SizedBox(height: 10),
+                        LinearProgressIndicator(
+                          value: (now.elapsed.inSeconds / now.durationSecs)
+                              .clamp(0.0, 1.0),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              _fmt(now.elapsed),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            Text(
+                              _fmt(Duration(seconds: now.durationSecs)),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          FilledButton.icon(
+                            onPressed: radio.togglePlay,
+                            icon: KaoriIcon(
+                              radio.playing
+                                  ? KaoriIconKind.square
+                                  : KaoriIconKind.play,
+                              size: 16,
+                            ),
+                            label: Text(radio.playing ? 'Pausar' : 'Escuchar'),
+                          ),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: () => launchUrl(
+                              Uri.parse(RadioService.siteUrl),
+                              mode: LaunchMode.externalApplication,
+                            ),
+                            icon: const KaoriIcon(
+                              KaoriIconKind.globe,
+                              size: 16,
+                            ),
+                            label: const Text('listen.moe'),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          Text(
+                            'Volumen',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Expanded(
+                            child: Slider(
+                              value: radio.volume,
+                              onChanged: radio.setVolume,
+                            ),
+                          ),
+                          Text(
+                            '${(radio.volume * 100).round()}%',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (now.lastPlayed.isNotEmpty) ...[
+                        const Divider(height: 20),
+                        Text(
+                          'ÚLTIMAS CANCIONES',
+                          style: TextStyle(
+                            fontFamily: 'Rajdhani',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.2,
+                            color: scheme.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        for (final track in now.lastPlayed.take(4))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: Text(
+                              track.artistsLabel.isEmpty
+                                  ? track.title
+                                  : '${track.title} — ${track.artistsLabel}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _SettingsRow extends StatelessWidget {
   final KaoriIconKind icon;
   final String title;

@@ -423,20 +423,17 @@ class _StartupGateState extends State<StartupGate> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Kaori ${update.version} ya está disponible.',
+              'Kaori ${update.version} ya está disponible '
+              '(tienes v${AppConfig.appVersion}).',
               style: Theme.of(ctx).textTheme.bodyLarge,
             ),
-            if (update.notes != null && update.notes!.trim().isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                update.notes!.trim(),
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                ),
+            const SizedBox(height: 8),
+            Text(
+              'El registro de cambios está en Ajustes → Actualizaciones.',
+              style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
               ),
-            ],
+            ),
           ],
         ),
         actions: [

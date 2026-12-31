@@ -178,7 +178,7 @@ namespace KaoriBoot
                     @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Kaori"))
                 {
                     k.SetValue("DisplayName", "Kaori");
-                    k.SetValue("DisplayVersion", "0.3.4");
+                    k.SetValue("DisplayVersion", "0.3.5");
                     k.SetValue("Publisher", "Kaori");
                     k.SetValue("InstallLocation", dir);
                     k.SetValue("DisplayIcon", exe);

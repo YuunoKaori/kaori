@@ -459,6 +459,13 @@ Plan cuando se implemente: botón “Ver juntos” en el reproductor → crear/u
 - **Actualizador Android**: descarga dentro de la app con progreso (banner no modal + barra en Ajustes → Actualizaciones mientras dura) y abre el instalador del sistema desde la propia app via canal `com.kaori.yd/installer` + FileProvider (`file_paths.xml`), con respaldo al navegador.
 - Release **0.3.4** publicada (APK build 3006 + setup del bootstrapper) para probar el actualizador desde la 0.3.3. La prueba del actualizador en vivo se hizo con una build temporal en 0.3.3 contra la release real.
 
+## 45. Radio japonesa opcional + sonidos instantaneos + changelog solo en Ajustes (0.3.5, 2026-12-31)
+
+- **Radio japonesa (listen.moe)** en Ajustes → Radio japonesa — misma radio que la web de Kaori (\`https://listen.moe/stream\`) — activable con interruptor. Datos en vivo del gateway publico \`wss://listen.moe/gateway_v2\` (op0 auth/heartbeat 35s, op9 ping, op1 TRACK_UPDATE): cancion, artistas, album y caratula (\`cdn.listen.moe/covers/\`), fuente/anime si aplica, oyentes, quien la pidio y ultimas canciones. La tarjeta en Ajustes muestra caratula (con respaldo al artista), progreso de la pista, volumen persistente y pausa/reanudar; al reproducir un episodio la radio se pausa sola (enganche en \`MpvKaoriPlayer.open\` y el reproductor offline). Reabrir la app con la radio activada repone los metadatos pero espera el play explicito. Servicio: \`lib/features/radio/data/radio_service.dart\`.
+- **Sonidos de foco rehechos**: un reproductor compartido recargando el asset en cada movimiento sonaba tarde (al soltar la tecla) y se saltaba la mayoria al pasar rapido. Ahora hay un \`AudioPool\` low-latency por tono de seccion precalentado en \`FocusSound.attach()\`: suena al instante en cada item enfocado, sin throttle. El interruptor «Sonidos al navegar» sube al indice de Ajustes (ademas del de Personalizacion → Fondo) para poder apagarlos de un toque.
+- **Registro de cambios fuera de los dialogos**: ni el aviso al iniciar ni el dialogo de «Buscar actualizaciones» muestran las notas; solo dicen que estan en Ajustes → Actualizaciones → «Ver registro de cambios» (fila nueva que abre las notas de la ultima release en un dialogo con scroll).
+- Release **0.3.5** publicada (APK build 3007 + setup del bootstrapper).
+
 ## 41. Icono del instalador + autofocus solo TV (2026-12-30)
 
 - **Icono en la barra de tareas**: el bootstrapper compilaba sin icono incrustado y Windows mostraba el generico. Ahora ambos csc llevan `/win32icon:windows\runner\resources\app_icon.ico` y la ventana toma `Icon.ExtractAssociatedIcon` al abrir. Verificado en captura: el boton de la barra usa el icono de la app.
