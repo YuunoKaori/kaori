@@ -1051,6 +1051,26 @@ class _SettingsPageState extends State<SettingsPage> {
           : null,
       onTap: _checkingUpdate ? null : _checkForUpdate,
     ),
+    ValueListenableBuilder<double?>(
+      valueListenable: updateDownloadProgress,
+      builder: (context, p, _) {
+        if (p == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Descargando actualización… ${(p * 100).round()}%',
+                style: const TextStyle(fontSize: 12.5),
+              ),
+              const SizedBox(height: 6),
+              LinearProgressIndicator(value: p),
+            ],
+          ),
+        );
+      },
+    ),
     _SettingsRow(
       icon: KaoriIconKind.bell,
       title: 'Preguntar al iniciar',
@@ -1429,6 +1449,18 @@ class _SettingsPageState extends State<SettingsPage> {
             },
           ),
         ),
+        _SettingsRow(
+          icon: KaoriIconKind.bell,
+          title: 'Sonidos al navegar',
+          subtitle: 'Blips breves al mover el foco con el control o las teclas',
+          trailing: _ChamferSwitch(
+            value: ThemeController.instance.focusSounds,
+            onChanged: (v) {
+              setState(() {});
+              ThemeController.instance.setFocusSounds(v);
+            },
+          ),
+        ),
         const _SettingsRow(
           icon: KaoriIconKind.palette,
           title: 'Colores del fondo',
@@ -1565,13 +1597,19 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 16),
               if (isAndroid && androidAsset != null)
                 FilledButton.icon(
-                  onPressed: () => _download(androidAsset),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _download(androidAsset);
+                  },
                   icon: const KaoriIcon(KaoriIconKind.download, size: 18),
                   label: Text('Descargar APK (${_mb(androidAsset.sizeBytes)})'),
                 ),
               if (isWindows && windowsAsset != null)
                 FilledButton.icon(
-                  onPressed: () => _download(windowsAsset),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _download(windowsAsset);
+                  },
                   icon: const KaoriIcon(KaoriIconKind.screenPlay, size: 18),
                   label: Text(
                     'Descargar e instalar (${_mb(windowsAsset.sizeBytes)})',

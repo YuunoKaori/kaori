@@ -451,6 +451,14 @@ Plan cuando se implemente: botón “Ver juntos” en el reproductor → crear/u
 - **Actualizador en segundo plano**: la descarga corre con banner de progreso no modal (la app sigue usable, con boton Cancelar); al terminar abre directamente la pantalla de instalacion (GUI del setup), sin cerrar la app ni cadenas de PowerShell (la cadena anterior moria al cerrarse la app y el instalador nunca se ejecutaba). En Android abre el APK descargado con el instalador del sistema (respaldo: navegador).
 - Release **0.3.3** publicada (APK build 3005 + setup del bootstrapper), para probar el actualizador desde la 0.3.2.
 
+## 44. Bienvenida simple/TV + sonidos de foco + actualizador robusto e in-app (0.3.4, 2026-12-30)
+
+- **Bienvenida**: el paso de sugerencias muestra solo 3 consejos; las paginas ya no se deslizan con las flechas del D-pad (`NeverScrollableScrollPhysics`, se avanza con los botones), el contenido usa el ancho en TV (>=1280px: 860px centrados) y el foco inicial solo se pide en TV.
+- **Sonidos de foco**: blips breves al mover el foco (tono por seccion: intro/Ajustes/inicio/reproductor), con throttle de 80ms y wavs generados en `assets/sounds/`. Se desactivan desde Ajustes → Fondo → "Sonidos al navegar" (persistente, `ThemeController.focusSounds`).
+- **Actualizador Windows**: descarga en segundo plano verificando integridad (bytes recibidos vs Content-Length), y al terminar lanza el instalador **directamente** (sin cadena de PowerShell, que moria al cerrar la app y nunca instalaba); si el lanzamiento falla queda un aviso persistente con accion "Instalar ahora". La app no se cierra durante la descarga.
+- **Actualizador Android**: descarga dentro de la app con progreso (banner no modal + barra en Ajustes → Actualizaciones mientras dura) y abre el instalador del sistema desde la propia app via canal `com.kaori.yd/installer` + FileProvider (`file_paths.xml`), con respaldo al navegador.
+- Release **0.3.4** publicada (APK build 3006 + setup del bootstrapper) para probar el actualizador desde la 0.3.3. La prueba del actualizador en vivo se hizo con una build temporal en 0.3.3 contra la release real.
+
 ## 41. Icono del instalador + autofocus solo TV (2026-12-30)
 
 - **Icono en la barra de tareas**: el bootstrapper compilaba sin icono incrustado y Windows mostraba el generico. Ahora ambos csc llevan `/win32icon:windows\runner\resources\app_icon.ico` y la ventana toma `Icon.ExtractAssociatedIcon` al abrir. Verificado en captura: el boton de la barra usa el icono de la app.

@@ -1,7 +1,7 @@
 name: aniku
 description: "Anime streaming app powered by AnimeAV1."
 publish_to: 'none'
-version: 0.3.3+7
+version: 0.3.4+8
 
 environment:
   sdk: ^3.12.2
@@ -30,6 +30,7 @@ dependencies:
   flutter_webrtc: ^1.8.0
   permission_handler: 11.4.0
   path_provider: ^2.1.5
+  audioplayers: ^6.8.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -54,6 +55,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/app_icono.png
+    - assets/sounds/
   fonts:
     - family: Inter
       fonts:

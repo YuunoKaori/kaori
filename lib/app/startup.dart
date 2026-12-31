@@ -11,8 +11,6 @@ import 'package:aniku/shared/kaori_tips.dart';
 import 'package:aniku/shared/widgets/animated_background.dart';
 import 'package:aniku/shared/widgets/kaori_icon.dart';
 
-
-
 /// Branded splash shown while the account finishes restoring (session restore,
 /// token refresh) so the user never stares at a black/blank screen.
 class SplashPage extends StatefulWidget {
@@ -291,39 +289,43 @@ class _WelcomeWizardPageState extends State<WelcomeWizardPage> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < 3; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: i == _step ? 26 : 10,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: i == _step
-                          ? scheme.primary
-                          : scheme.outlineVariant,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-              ],
-            ),
-            Expanded(
-              child: PageView(
-                controller: _controller,
-                onPageChanged: (i) => setState(() => _step = i),
+        child: Focus(
+          autofocus: MediaQuery.sizeOf(context).width >= 1280,
+          child: Column(
+            children: [
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _PreferencesStep(onContinue: _next),
-                  _TipsStep(onContinue: _next),
-                  _SignInStep(onFinished: widget.onFinished),
+                  for (var i = 0; i < 3; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      width: i == _step ? 26 : 10,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: i == _step
+                            ? scheme.primary
+                            : scheme.outlineVariant,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
                 ],
               ),
-            ),
-          ],
+              Expanded(
+                child: PageView(
+                  controller: _controller,
+                  physics: const NeverScrollableScrollPhysics(),
+                  onPageChanged: (i) => setState(() => _step = i),
+                  children: [
+                    _PreferencesStep(onContinue: _next),
+                    _TipsStep(onContinue: _next),
+                    _SignInStep(onFinished: widget.onFinished),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -364,7 +366,9 @@ class _PreferencesStepState extends State<_PreferencesStep> {
     return Center(
       child: SingleChildScrollView(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width >= 1280 ? 860 : 460,
+          ),
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
@@ -675,7 +679,9 @@ class _TipsStep extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width >= 1280 ? 860 : 460,
+          ),
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
@@ -712,7 +718,7 @@ class _TipsStep extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
-                for (var i = 0; i < kaoriTips.length; i++) ...[
+                for (var i = 0; i < kaoriTips.length && i < 3; i++) ...[
                   if (i > 0) const SizedBox(height: 10),
                   KaoriTipCard(tip: kaoriTips[i]),
                 ],
@@ -780,7 +786,9 @@ class _SignInStepState extends State<_SignInStep> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width >= 1280 ? 860 : 460,
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

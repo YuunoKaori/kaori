@@ -24,6 +24,7 @@ class ThemeController extends ChangeNotifier {
   static const _kBgPattern = 'bg_pattern';
   static const _kBgColorA = 'bg_color_a';
   static const _kBgColorB = 'bg_color_b';
+  static const _kFocusSounds = 'focus_sounds';
 
   /// Default accent: SAO cyan (the new interface identity).
   static const Color defaultAccent = Color(0xFF00C2D8);
@@ -72,6 +73,9 @@ class ThemeController extends ChangeNotifier {
   Color get accent => _accent;
   AppThemeMode get themeMode => _themeMode;
   bool get bgAnimations => _bgAnimations;
+
+  bool _focusSounds = true;
+  bool get focusSounds => _focusSounds;
   BgPattern get bgPattern => _bgPattern;
   Color get bgColorA => _bgColorA;
   Color get bgColorB => _bgColorB;
@@ -90,6 +94,7 @@ class ThemeController extends ChangeNotifier {
         AppThemeMode.values.asNameMap()[prefs.getString(_kThemeMode)] ??
         AppThemeMode.system;
     _bgAnimations = prefs.getBool(_kBgAnimations) ?? true;
+    _focusSounds = prefs.getBool(_kFocusSounds) ?? true;
     final pattern = prefs.getString(_kBgPattern);
     _bgPattern = BgPattern.values.asNameMap()[pattern] ?? BgPattern.sakura;
     _bgColorA = _readColor(prefs.getString(_kBgColorA), _bgColorA);
@@ -127,6 +132,13 @@ class ThemeController extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kBgAnimations, enabled);
+  }
+
+  Future<void> setFocusSounds(bool enabled) async {
+    _focusSounds = enabled;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kFocusSounds, enabled);
   }
 
   Future<void> setBgPattern(BgPattern pattern) async {
